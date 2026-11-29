@@ -64,7 +64,6 @@ const WithDrawals = ({
 
   const { handleResponse } = useAPIResponseHandler();
 
-  // console.log("data", data);
 
   const [isEdit, setIsEdit] = useState<any>(null);
   const [openTransaction, setOpenTransaction] = useState<any>();
@@ -85,7 +84,6 @@ const WithDrawals = ({
 
       const res = await UpdateTransaction({ id: data.id, data: formData });
 
-      console.log("Response is : ", res);
 
       handleResponse(res);
     } catch (error) {

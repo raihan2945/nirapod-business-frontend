@@ -14,7 +14,6 @@ const Users = () => {
 
   const { data, isLoading } = useGetAllUsersQuery(generateQueryArray(query));
 
-  // console.log("Users Data:", data);
 
   const changeQuery = ({ key, value }: { key: string; value: any }) => {
     setQuery((prev: any) => ({ ...prev, [key]: value }));

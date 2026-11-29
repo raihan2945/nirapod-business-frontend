@@ -88,7 +88,6 @@ const InvestorForm: React.FC<ComponentProps> = ({
 
   // ✅ On form submit
   const onSubmit = async (data: InvestorFormData) => {
-    console.log("Submitting Data:", data);
     setIsSubmitting(true);
 
     try {
@@ -115,7 +114,6 @@ const InvestorForm: React.FC<ComponentProps> = ({
   // ✅ Initialize form when editing
   useEffect(() => {
     if (info) {
-      console.log("info:", info);
       reset({
         businessName: info.businessName || "",
         ownerName: info.ownerName || "",

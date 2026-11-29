@@ -39,7 +39,6 @@ export const APIResponseHandlerProvider: React.FC<{ children: ReactNode }> = ({
 
     const handleResponse = (res: ModalOptions) => {
 
-        console.log("REEEEEES : ", res)
 
         let returnRes: any = {}
 
@@ -69,14 +68,18 @@ export const APIResponseHandlerProvider: React.FC<{ children: ReactNode }> = ({
             }
         }
 
-        if (res?.error?.status == 404) {
-            returnRes["code"] = 404
-            error(`${res?.error?.data?.message}`)
-        }
-
-        if (res?.error?.status == 500) {
-            returnRes["code"] = 500
-            error(`${res?.error?.data?.message || 'Server Error'}`)
+        // every other failure (401 invalid credentials, 403 deactivated,
+        // 404, 409, 5xx, network errors, ...) shows the server's message
+        else if (res?.error) {
+            const status = res.error.status
+            returnRes["code"] = typeof status === "number" ? status : 0
+            const fallback =
+                status === "FETCH_ERROR"
+                    ? "Network error. Please check your connection."
+                    : typeof status === "number" && status >= 500
+                        ? "Server Error"
+                        : "Something went wrong"
+            error(`${res?.error?.data?.message || fallback}`)
         }
 
         if (res?.data?.status == 200) {

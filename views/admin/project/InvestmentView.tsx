@@ -36,7 +36,6 @@ const InvestmentView = ({
         id: investment.id,
         data: updatedData,
       }).unwrap();
-      console.log("Update Response:", res);
       handleResponse(res);
 
       if (res?.statusCode === 200) {

@@ -202,7 +202,6 @@ const ProjectForm: React.FC<ComponentProps> = ({
 
   // ✅ On form submit
   const onSubmit = async (data: any) => {
-    console.log("Submitting Data:", data);
     // return
 
     setIsSubmitting(true);
@@ -210,7 +209,6 @@ const ProjectForm: React.FC<ComponentProps> = ({
       const formData = new FormData();
 
       Object.keys(data).forEach((key) => {
-        console.log(`Key: ${key}, Value:`, data[key]);
         if (key !== "coverPhoto" && key !== "photos") {
           if (
             key === "roles" ||
@@ -682,7 +680,6 @@ const ProjectForm: React.FC<ComponentProps> = ({
           {/* <DatePicker
             // {...register("closedDate")}
             onChange={(date, dateString) => {
-              console.log("date is : ", dateString);
               // setValue("closedDate", dayjs(date.$d));
             }}
             value={watch("closedDate") ? dayjs(watch("closedDate")) : null}

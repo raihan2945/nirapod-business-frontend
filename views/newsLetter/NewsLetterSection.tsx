@@ -11,7 +11,6 @@ export default function NewsletterSection() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log("Newsletter signup:", email)
     // Add your newsletter signup logic here
     setEmail("")
   }

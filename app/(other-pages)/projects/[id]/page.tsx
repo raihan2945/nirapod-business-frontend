@@ -100,8 +100,6 @@ export default function ProjectDetailsPage({
 
   const userProfile = useSelector((state: RootState) => state?.user?.data);
 
-  // console.log("userProfile Data:", userProfile);
-  // console.log("Single Project:", project);
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % project?.images?.length);
@@ -153,7 +151,6 @@ export default function ProjectDetailsPage({
 
   //  const isOverToday = isBefore(new Date(project?.closedDate), startOfDay(new Date()))
 
-  // console.log(isOverToday);
 
   return (
     <>

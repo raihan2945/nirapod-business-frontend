@@ -46,7 +46,6 @@ const InvestorInvestments = ({
     }),
   );
 
-  // console.log("data", data);
 
   const [isEdit, setIsEdit] = useState<any>(null);
   const [openTransaction, setOpenTransaction] = useState<any>();
@@ -159,7 +158,6 @@ const InvestorInvestments = ({
     },
   ];
 
-  // console.log("Investor Investments Data:", data);
 
   return (
     <div>

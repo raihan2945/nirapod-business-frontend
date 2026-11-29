@@ -72,7 +72,6 @@ const UserHeader: React.FC<ComponentProps> = ({
                 { label: "Investors", value: "true" },
               ]}
               onChange={(e) => {
-                console.log("Value is : ", e.target.value);
                 changeQuery({ key: "isInvestor", value: e.target.value });
               }}
               value={query["isInvestor"]}

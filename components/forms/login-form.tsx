@@ -28,9 +28,10 @@ import {
   useVerifyOtpMutation,
 } from "@/state/features/auth/authApi";
 import { useRouter } from "next/navigation";
-import { useSelector } from "react-redux";
-import { RootState } from "../../state/store";
-import { useGetUserByIdQuery } from "@/state/features/user/userApi";
+import { useDispatch, useSelector } from "react-redux";
+import { AppDispatch, RootState } from "../../state/store";
+import userApi, { useGetUserByIdQuery } from "@/state/features/user/userApi";
+import { userLoggedIn } from "@/state/features/auth/authSlice";
 import { useEffect, useState } from "react";
 import { Flex, Input as AntdInput, message, Alert } from "antd";
 import type { GetProps } from "antd";
@@ -70,27 +71,23 @@ export function LoginForm({
   });
 
   const router = useRouter();
+  const dispatch = useDispatch<AppDispatch>();
 
   const userId = useSelector((state: RootState) => state?.auth?.id);
   const { data: userData, isLoading, isError } = useGetUserByIdQuery(userId);
   const userProfile = useSelector((state: RootState) => state?.user?.data);
 
-  // console.log("User Data from API:", userProfile);
 
+  const redirectByRole = (role?: string) => {
+    if (role === "admin") router.replace("/admin/dashboard");
+    else if (role === "user" || role === "investor") router.replace("/user");
+  };
+
+  //already signed in (e.g. revisiting the login page) - send them on
   useEffect(() => {
-    if (isLoading) return;
-    if (isError) {
-      console.error("Failed to fetch user data");
-      return;
-    }
-    if (userProfile) {
-      if (userProfile?.role === "admin") {
-        router.push("/admin/dashboard");
-      } else if (userProfile?.role === "user") {
-        router.push("/user");
-      }
-    }
-  }, [isLoading, isError, userProfile, router]);
+    if (isLoading || isError) return;
+    if (userProfile) redirectByRole(userProfile?.role);
+  }, [isLoading, isError, userProfile]);
 
   const [screen, setScreen] = useState("login");
   const [email, setEmail] = useState<any>(null);
@@ -110,10 +107,25 @@ export function LoginForm({
 
   // Handle form submission
   const onSubmit = async (data: LoginFormData) => {
-    if (screen == "login") {
-      let res = await UserLogin({ ...data });
-      handleResponse(res);
-    }
+    if (screen != "login") return;
+
+    const res: any = await UserLogin({ ...data });
+    handleResponse(res);
+
+    const login = res?.data?.data;
+    if (!login?.access_token) return;
+
+    //store the token now rather than relying on the mutation's onQueryStarted
+    //having run yet, so the profile request below is authenticated
+    dispatch(userLoggedIn({ access_token: login.access_token, id: login.id }));
+
+    //fetch the profile explicitly and redirect from here. Waiting on the
+    //useGetUserByIdQuery effect raced with the 401 that query cached before
+    //login, so the first click often left the user on this page.
+    const profile: any = await dispatch(
+      userApi.endpoints.getUserById.initiate(login.id, { forceRefetch: true })
+    );
+    redirectByRole(profile?.data?.data?.role);
   };
 
   const submitOTP = async () => {

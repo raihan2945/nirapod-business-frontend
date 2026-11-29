@@ -34,7 +34,6 @@ const TransactionsListView = ({
     generateQueryArray({ userId }),
   );
 
-  // console.log("data", data);
 
   const [isEdit, setIsEdit] = useState<any>(null);
   const [openTransaction, setOpenTransaction] = useState<any>();
@@ -192,7 +191,6 @@ const TransactionsListView = ({
     // },
   ];
 
-  console.log("Transaction Data:", data);
 
   return (
     <div>

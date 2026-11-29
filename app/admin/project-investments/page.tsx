@@ -12,7 +12,6 @@ const Blogs = () => {
     status: "",
   });
 
-  // console.log("query", query);
 
   const { data, isLoading } = useGetAllProjectInvestmentsQuery(generateQueryArray(query));
 

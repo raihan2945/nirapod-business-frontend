@@ -15,7 +15,6 @@ const walletTransactionApi = apiSlice.injectEndpoints({
 
         url = generateUrlQueryString(queries, url);
 
-        console.log("url si : ", queries)
         return {
           url: url,
           method: "GET",

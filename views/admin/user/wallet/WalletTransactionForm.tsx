@@ -129,7 +129,6 @@ const WalletTransactionForm: React.FC<ComponentProps> = ({
   // ✅ On form submit
   const onSubmit = async (data: transactionFormData) => {
     setIsSubmitting(true);
-    console.log("Submitting........");
     try {
       const formData = new FormData();
       formData.append("userId", userId);
@@ -156,7 +155,6 @@ const WalletTransactionForm: React.FC<ComponentProps> = ({
         res = await CreateTransaction({ data: formData });
       }
 
-      console.log("Response is : ", res);
 
       handleResponse(res);
       modalCancel();

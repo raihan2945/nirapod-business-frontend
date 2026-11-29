@@ -82,7 +82,6 @@ export default function App({
   const dispatch: AppDispatch = useDispatch();
 
   const logout = () => {
-    console.log("logged Out!!!");
     dispatch(userLoggedOut());
     window.location.reload();
     router.push("/");
@@ -100,12 +99,6 @@ export default function App({
         <Sider
           breakpoint="lg"
           collapsedWidth="0"
-          onBreakpoint={(broken) => {
-            console.log(broken);
-          }}
-          onCollapse={(collapsed, type) => {
-            console.log(collapsed, type);
-          }}
         >
           <div className="p-8">
             <Link href={"/"}>

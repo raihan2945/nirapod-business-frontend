@@ -43,8 +43,7 @@ const userApi = apiSlice.injectEndpoints({
           const result: any = await queryFulfilled;
 
           dispatch(setUser(result.data.data));
-        } catch (err) {
-          console.log("Error fetching user data:", err);
+        } catch {
           // dispatch(userLoggedOut());
         }
       },
