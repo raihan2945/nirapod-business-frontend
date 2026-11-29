@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, BriefcaseBusiness, ChevronRight, Eye, EyeOff, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, BriefcaseBusiness, ChevronRight, Eye, EyeOff, Sparkles, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { daysUntil, formatDate, formatDateTime, formatMoney, relativeDay } from "../lib/format";
 import { mediaUrl } from "../lib/project";
@@ -42,7 +42,20 @@ export function QuickAction({ icon: Icon, label, href, onDark }: QuickActionProp
 const MASK = "৳ • • • • •";
 
 //hero card: total = wallet + money currently working in projects
-export function BalanceCard({ wallet, invested, loading, footer }: { wallet: number; invested: number; loading?: boolean; footer?: ReactNode }) {
+export function BalanceCard({
+  wallet,
+  invested,
+  loading,
+  footer,
+  possibleProfit,
+}: {
+  wallet: number;
+  invested: number;
+  loading?: boolean;
+  footer?: ReactNode;
+  //total possible profit on current investments, from each project's Expected ROI
+  possibleProfit?: number;
+}) {
   const [hidden, setHidden] = useState(false);
   const show = (v: number) => (hidden ? MASK : formatMoney(v));
 
@@ -74,7 +87,7 @@ export function BalanceCard({ wallet, invested, loading, footer }: { wallet: num
 
       <div className="relative mt-4 flex rounded-2xl bg-white/10 p-3">
         {[
-          { icon: Wallet, label: "WALLET", value: wallet },
+          { icon: Wallet, label: "READY INVESTMENT", value: wallet },
           { icon: TrendingUp, label: "INVESTED", value: invested },
         ].map((s, i) => (
           <div key={s.label} className={cn("min-w-0 flex-1", i > 0 && "ml-3 border-l border-white/15 pl-3")}>
@@ -87,9 +100,86 @@ export function BalanceCard({ wallet, invested, loading, footer }: { wallet: num
         ))}
       </div>
 
+      {possibleProfit != null && (
+        <div
+          className="relative mt-2 flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-3 py-2.5"
+          title="Based on each project's Expected ROI"
+        >
+          <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold tracking-wide text-white/70">
+            <Sparkles className="size-3.5 shrink-0" />
+            <span className="truncate">POSSIBLE PROFIT</span>
+          </span>
+          <span className="shrink-0 text-[15px] font-bold">{loading ? "—" : show(possibleProfit)}</span>
+        </div>
+      )}
+
       {footer && <div className="relative">{footer}</div>}
     </div>
   );
+}
+
+/* --------------------------- Annual return card -------------------------- */
+
+interface AnnualReturnCardProps {
+  year: number;
+  expected: number;
+  received: number;
+  payouts: number;
+  loading?: boolean;
+  href?: string;
+}
+
+//what the user's approved investments should pay out this calendar year,
+//projected from each project's Expected ROI, with progress received so far
+export function AnnualReturnCard({ year, expected, received, payouts, loading, href }: AnnualReturnCardProps) {
+  const remaining = Math.max(0, expected - received);
+  const progress = expected > 0 ? Math.round((received / expected) * 100) : 0;
+
+  const body = (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[13px] font-medium text-np-muted">Expected returns in {year}</p>
+          {loading ? (
+            <Skeleton className="mt-1.5 h-8 w-40" />
+          ) : (
+            <p className="mt-0.5 truncate text-2xl font-extrabold tracking-tight text-np-text">{formatMoney(expected)}</p>
+          )}
+        </div>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-np-primary-soft text-np-primary-dark">
+          <TrendingUp className="size-[18px]" />
+        </span>
+      </div>
+
+      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-np-surface-muted">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-np-primary-dark to-np-primary transition-[width] duration-700"
+          style={{ width: `${loading ? 0 : progress}%` }}
+        />
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px]">
+        <span className="text-np-muted">
+          <span className="font-semibold text-np-text">{loading ? "—" : formatMoney(received)}</span> received
+        </span>
+        <span className="text-np-muted">
+          <span className="font-semibold text-np-text">{loading ? "—" : formatMoney(remaining)}</span> to come
+        </span>
+      </div>
+      <p className="mt-2 text-xs text-np-muted">
+        {payouts} payout{payouts === 1 ? "" : "s"} scheduled this year · based on each project&apos;s Expected ROI
+      </p>
+    </>
+  );
+
+  const cls = "block rounded-[20px] border border-np-border bg-white p-4 shadow-np sm:p-5";
+  if (href)
+    return (
+      <Link href={href} className={cn(cls, "transition-transform hover:-translate-y-0.5 active:scale-[0.99]")}>
+        {body}
+      </Link>
+    );
+  return <div className={cls}>{body}</div>;
 }
 
 /* -------------------------------- Stat tile ------------------------------ */

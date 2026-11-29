@@ -46,6 +46,13 @@ export interface UserCounts {
   totalProjects: number;
   totalInvestedAmount: Money;
   totalPendingInvestments: number;
+  //total profit current investments can earn, from each project's Expected ROI
+  possibleProfit?: number;
+  //projected payouts for the current calendar year, from each project's Expected ROI
+  expectedReturnYear?: number;
+  expectedReturnThisYear?: number;
+  receivedReturnThisYear?: number;
+  expectedReturnPayouts?: number;
 }
 
 export interface ProjectSection {

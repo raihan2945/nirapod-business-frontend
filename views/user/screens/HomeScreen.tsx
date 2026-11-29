@@ -19,7 +19,7 @@ import { useGetAllProjectsQuery } from "@/state/features/projects/projectsApi";
 import { formatMoney, greeting, toNumber } from "../lib/format";
 import { toQuery, useCounts, useMe } from "../lib/hooks";
 import type { InvestmentReturn, ListResponse, Project } from "../lib/types";
-import { BalanceCard, QuickAction, ReturnItem, StatTile } from "../components/finance";
+import { AnnualReturnCard, BalanceCard, QuickAction, ReturnItem, StatTile } from "../components/finance";
 import { ProjectMiniCard } from "../components/ProjectCard";
 import { cn } from "@/lib/utils";
 import { Avatar, Button, Card, EmptyState, Notice, SectionHeader, Skeleton, rise } from "../ui/primitives";
@@ -79,6 +79,7 @@ export default function HomeScreen() {
           <BalanceCard
             wallet={wallet}
             invested={invested}
+            possibleProfit={toNumber(counts?.possibleProfit)}
             loading={meLoading || countsLoading}
             footer={
               <div className="mt-4 flex">
@@ -115,6 +116,20 @@ export default function HomeScreen() {
             <StatTile icon={Layers} label="Projects invested" value={counts?.totalProjects ?? "—"} href="/user/portfolio" />
             <StatTile icon={Banknote} tone="info" label="Due in next 7 days" value={upcoming.isLoading ? "—" : formatMoney(upcomingTotal)} href="/user/returns" />
           </div>
+
+          {/* this year's projected payouts across every approved investment */}
+          {(countsLoading || invested > 0 || toNumber(counts?.expectedReturnThisYear) > 0) && (
+            <div {...rise(3)}>
+              <AnnualReturnCard
+                year={counts?.expectedReturnYear ?? new Date().getFullYear()}
+                expected={toNumber(counts?.expectedReturnThisYear)}
+                received={toNumber(counts?.receivedReturnThisYear)}
+                payouts={counts?.expectedReturnPayouts ?? 0}
+                loading={countsLoading}
+                href="/user/returns"
+              />
+            </div>
+          )}
         </div>
       </div>
 
