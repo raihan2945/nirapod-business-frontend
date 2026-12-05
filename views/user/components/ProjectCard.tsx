@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, BriefcaseBusiness } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatMoney, formatMoneyCompact } from "../lib/format";
+import { formatMoney } from "../lib/format";
 import { mediaUrl, roiLabel } from "../lib/project";
 import type { Project } from "../lib/types";
 import { StatusBadge } from "../ui/primitives";
@@ -49,7 +49,7 @@ export function ProjectCard({ project }: { project: Project }) {
         {!!project.description && <p className="mt-1 line-clamp-2 text-[13px] leading-[18px] text-np-muted">{project.description}</p>}
 
         <div className="mt-3 flex gap-2 rounded-xl bg-np-surface-muted p-3">
-          <Metric label="MIN. INVEST" value={formatMoneyCompact(project.minInvestment)} />
+          <Metric label="MIN. INVEST" value={formatMoney(project.minInvestment)} />
           <Metric label="EXP. ROI" value={roiLabel(project)} />
           <Metric label="DURATION" value={`${project.projectDuration || 0} mo`} />
         </div>
@@ -84,7 +84,7 @@ export function ProjectMiniCard({ project, className }: { project: Project; clas
         <p className="absolute inset-x-0 bottom-0 line-clamp-2 p-3 text-[15px] font-semibold text-white">{project.title}</p>
       </div>
       <div className="flex items-center justify-between gap-2 p-3 text-[13px]">
-        <span className="truncate text-np-muted">From {formatMoneyCompact(project.minInvestment)}</span>
+        <span className="truncate text-np-muted">From {formatMoney(project.minInvestment)}</span>
         <span className="truncate font-bold text-np-primary-dark">ROI {roiLabel(project)}</span>
       </div>
     </Link>

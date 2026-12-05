@@ -1,5 +1,5 @@
 import { baseUrl } from "@/utils/baseUrl";
-import { isPast, percent, toNumber } from "./format";
+import { formatMoney, isPast, percent, toNumber } from "./format";
 import type { Project, ProjectSection } from "./types";
 
 //stored values are bare filenames; a few legacy rows hold full URLs
@@ -32,11 +32,14 @@ export const investBlockReason = (project?: Project | null): string | null => {
   return null;
 };
 
+//expectedRoi is the total tk return on one minInvestment (free text, e.g.
+//"9000" or "9,000"); anything non-numeric is shown as the admin typed it
 export const roiLabel = (project?: Project | null): string => {
-  if (!project) return "—";
-  if (project.expectedRoi) return `${project.expectedRoi}%`;
-  const roi = toNumber(project.calculatedRoi);
-  return roi ? `${roi}%` : "—";
+  const raw = String(project?.expectedRoi ?? "").trim();
+  if (!raw) return "—";
+  const n = Number(raw.replace(/,/g, ""));
+  if (!Number.isFinite(n)) return raw;
+  return formatMoney(n);
 };
 
 export const markupLabel = (project?: Project | null): { label: string; value: string } => {
