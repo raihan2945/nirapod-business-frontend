@@ -264,13 +264,14 @@ export default function ProjectDetailsPage({
                   </div>
                 )}
 
-                {project?.expectedRoi ? (
+                {/* the admin-entered label, not the calculated expectedRoi total */}
+                {Number(project?.expectedRoiLabel) > 0 ? (
                   <div className="flex justify-between items-center pb-4 border-b">
                     <span className="text-gray-600">
                       Expected Annualized ROI (%):
                     </span>
                     <span className="font-semibold text-gray-900">
-                      {project?.expectedRoi}
+                      {englishToBanglaNumber(Number(project?.expectedRoiLabel))}
                     </span>
                   </div>
                 ) : (

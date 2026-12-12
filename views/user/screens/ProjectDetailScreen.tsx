@@ -129,7 +129,7 @@ export default function ProjectDetailScreen({ id }: { id: string }) {
             <InfoRow label="Investment goal" value={formatMoney(project.investmentGoal)} />
             <InfoRow label="Minimum investment" value={formatMoney(project.minInvestment)} />
             <InfoRow label={markup.label} value={markup.value} />
-            <InfoRow label="Return per share, each payout" value={formatMoney(project.temporaryReturnAmount)} />
+            <InfoRow label="Expected annualized ROI" value={roiLabel(project)} />
             <InfoRow label="Number of repayments" value={String(project.repayment || 0)} />
             <InfoRow label="Project duration" value={`${project.projectDuration || 0} months`} />
             <InfoRow

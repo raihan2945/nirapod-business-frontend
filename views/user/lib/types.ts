@@ -72,6 +72,7 @@ export interface Project {
   calculatedRoi: Money;
   musharakaMarkupReturn?: string | null;
   expectedRoi?: string | null;
+  expectedRoiLabel?: string | number | null;
   repayment: number;
   projectDuration: number;
   totalShares?: number | null;

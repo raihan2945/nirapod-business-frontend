@@ -219,13 +219,14 @@ export default function ProjectCard({ project }: { project: any }) {
                 </span>
               </div>
             )}
-            {project?.expectedRoi ? (
+            {/* the admin-entered label, not the calculated expectedRoi total */}
+            {Number(project?.expectedRoiLabel) > 0 ? (
               <div className="flex justify-between items-center text-sm">
                 <span className="text-gray-600 flex items-center gap-1.5">
                   Expected Annualized ROI (%):
                 </span>
                 <span className="font-semibold text-green-600">
-                  {project?.expectedRoi}
+                  {englishToBanglaNumber(Number(project?.expectedRoiLabel))}
                 </span>
               </div>
             ) : (

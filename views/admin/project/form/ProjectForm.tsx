@@ -30,6 +30,8 @@ const projectSchema = z.object({
   calculatedRoi: decimalSchema.default(0),
   musharakaMarkupReturn: z.string().optional(),
   expectedRoi: z.string().optional(),
+  //annualized ROI % shown to customers instead of the calculated expectedRoi
+  expectedRoiLabel: decimalSchema.default(0),
   //drive the expectedRoi auto-calculation
   baseAmount: decimalSchema.default(100000),
   returnPercentage: decimalSchema.default(3),
@@ -306,6 +308,7 @@ const ProjectForm: React.FC<ComponentProps> = ({
         temporaryReturnAmount: info?.temporaryReturnAmount ?? 500,
         calculatedRoi: info?.calculatedRoi || 0,
         expectedRoi: info?.expectedRoi || "",
+        expectedRoiLabel: Number(info?.expectedRoiLabel) || 0,
         baseAmount: info?.baseAmount ?? 100000,
         returnPercentage: info?.returnPercentage ?? 3,
         repayment: info?.repayment || 0,
@@ -607,6 +610,29 @@ const ProjectForm: React.FC<ComponentProps> = ({
             </p>
           )}
         </div>
+
+        <div>
+          <label className="block mb-1 font-medium">
+            Expected ROI Label (%)
+          </label>
+          <input
+            type="number"
+            min={0}
+            step="0.01"
+            {...register("expectedRoiLabel")}
+            className="w-full border rounded p-2"
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            Shown to customers as &quot;Expected Annualized ROI (%)&quot;
+            (e.g. 10, 15, 20, 150). Leave 0 to hide.
+          </p>
+          {errors?.expectedRoiLabel && (
+            <p className="text-red-500 text-sm">
+              {errors?.expectedRoiLabel?.message}
+            </p>
+          )}
+        </div>
+        <div></div>
 
         <div>
           <label className="block mb-1 font-medium">Repayment</label>
