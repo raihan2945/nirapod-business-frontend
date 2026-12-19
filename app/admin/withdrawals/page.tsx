@@ -25,8 +25,10 @@ import {
   CircleCheck,
   CircleCheckBig,
   CircleX,
+  UserRound,
   Wallet,
 } from "lucide-react";
+import InvestmentInfo from "@/views/admin/user/InvestmentInfo";
 import {
   useGetAllWalletTransactionsQuery,
   useUpdateWalletTransactionMutation,
@@ -38,17 +40,9 @@ import WalletTransactionForm from "@/views/admin/user/wallet/WalletTransactionFo
 import SourceTag from "@/views/admin/user/wallet/transactionSource";
 import InvestmentView from "@/views/admin/project/InvestmentView";
 
-const WithDrawals = ({
-  userId,
-  isAdmin,
-  showBankInfo,
-}: {
-  userId: string;
-  isAdmin?: boolean;
-  showBankInfo?: boolean;
-}) => {
+//a route page receives no props - this lists every member's transactions
+const WithDrawals = () => {
   const [query, setQuery] = useState({
-    userId: userId,
     type: "All",
     status: "All",
   });
@@ -68,6 +62,7 @@ const WithDrawals = ({
   const [isEdit, setIsEdit] = useState<any>(null);
   const [openTransaction, setOpenTransaction] = useState<any>();
   const [viewInvestment, setViewInvestment] = useState<any>(null);
+  const [viewUserId, setViewUserId] = useState<string | null>(null);
 
   interface DataType {
     id: string;
@@ -105,6 +100,22 @@ const WithDrawals = ({
       key: "serial",
       render: (text, record: any) => (
         <Tag>{record?.User?.serial || record?.userId}</Tag>
+      ),
+    },
+    {
+      title: "User",
+      key: "userName",
+      render: (_, record: any) => (
+        <Button
+          size="small"
+          icon={<UserRound className="size-3.5" />}
+          onClick={() => setViewUserId(record?.User?.id || record?.userId)}
+          title="View profile & financial status"
+        >
+          <span className="max-w-[150px] truncate">
+            {record?.User?.fullName || `User #${record?.User?.serial ?? ""}`}
+          </span>
+        </Button>
       ),
     },
     {
@@ -319,6 +330,21 @@ const WithDrawals = ({
         <InvestmentView investment={viewInvestment} />
       </Modal>
 
+      {/* user profile + financial status */}
+      <Modal
+        centered
+        open={!!viewUserId}
+        onCancel={() => setViewUserId(null)}
+        footer={null}
+        destroyOnHidden={true}
+        width="90vw"
+        style={{ maxWidth: 1200 }}
+      >
+        {viewUserId && (
+          <InvestmentInfo userId={viewUserId} defaultTab="profile" />
+        )}
+      </Modal>
+
       {/* Deposit/withdraw to wallet */}
       <Modal
         centered
@@ -337,7 +363,8 @@ const WithDrawals = ({
         <WalletTransactionForm
           formType="edit"
           modalCancel={() => setIsEdit(null)}
-          userId={userId}
+          //the backend ignores userId on an update; pass the owner for type safety
+          userId={isEdit?.userId}
           projectId={isCreate?.id || ""}
           type={openTransaction}
           info={isEdit}

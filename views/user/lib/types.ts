@@ -9,7 +9,7 @@ export type VerifyStatus = "PENDING" | "APPROVED" | "CANCELLED";
 export type InvestmentStatus = "PENDING" | "APPROVED" | "CLOSED" | "REJECTED" | "CANCELLED";
 export type PaymentStatus = "PENDING" | "PAID" | "CANCELLED";
 export type WalletTransactionType = "DEPOSIT" | "WITHDRAWAL";
-export type TransactionStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type TransactionStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
 
 export interface User {
   id: string;

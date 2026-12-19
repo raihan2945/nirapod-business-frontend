@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Building2, CalendarDays, CircleAlert, CircleCheck, Lock, Wallet, Zap } from "lucide-react";
+import { Building2, CalendarDays, CircleAlert, CircleCheck, CirclePlus, Lock, Wallet, Zap } from "lucide-react";
 import { useCreateNewProjectInvestmentMutation } from "@/state/features/projects/projectInvestmentApi";
 import { useGetAllProjectsQuery, useGetSingleProjectByIdQuery } from "@/state/features/projects/projectsApi";
 import { formatMoney, toIsoDay, toNumber } from "../lib/format";
@@ -13,6 +13,7 @@ import { Button, Card, Notice, Segmented, Skeleton, Stepper, rise } from "../ui/
 import { ImagePicker, SelectInput, TextArea, TextInput } from "../ui/form";
 import { Sheet, useToast } from "../ui/overlay";
 import { ScreenHeader, StickyFooter } from "../shell/ScreenHeader";
+import { DIRECT_INVESTMENT_ENABLED } from "@/utils/featureFlags";
 
 type Method = "direct" | "wallet";
 
@@ -25,11 +26,11 @@ export default function InvestScreen({ projectId: initialProjectId }: { projectI
   const router = useRouter();
   const toast = useToast();
   const userId = useAuthId();
-  const { user } = useMe();
+  const { user, isLoading: userLoading } = useMe();
 
   const [projectId, setProjectId] = useState(initialProjectId ?? "");
   const [qty, setQty] = useState(1);
-  const [method, setMethod] = useState<Method>("direct");
+  const [method, setMethod] = useState<Method>(DIRECT_INVESTMENT_ENABLED ? "direct" : "wallet");
   const [paymentMethod, setPaymentMethod] = useState("Bank");
   const [paymentDate, setPaymentDate] = useState(toIsoDay(new Date()));
   const [transactionId, setTransactionId] = useState("");
@@ -57,7 +58,11 @@ export default function InvestScreen({ projectId: initialProjectId }: { projectI
   const total = unit * qty;
   const plan = returnPlan(project, qty);
   const balance = toNumber(user?.balance);
-  const insufficient = method === "wallet" && total > balance;
+  //wait for the balance before judging it - a loading balance reads as 0
+  const insufficient = method === "wallet" && !userLoading && total > balance;
+  //round up to whole taka so the deposit always covers the investment
+  const shortfall = Math.ceil(Math.max(0, total - balance));
+  const addMoneyHref = `/user/wallet/request?type=DEPOSIT&amount=${shortfall}`;
   const blocked = project ? investBlockReason(project) : null;
   const bankInfo = htmlToText(project?.bankInfo);
 
@@ -147,15 +152,24 @@ export default function InvestScreen({ projectId: initialProjectId }: { projectI
 
             {/* method */}
             <Card>
-              <p className="mb-3 font-semibold">How would you like to pay?</p>
-              <Segmented
-                items={[
-                  { label: "Bank / Cash", value: "direct" },
-                  { label: "From wallet", value: "wallet" },
-                ]}
-                value={method}
-                onChange={setMethod}
-              />
+              {DIRECT_INVESTMENT_ENABLED ? (
+                <>
+                  <p className="mb-3 font-semibold">How would you like to pay?</p>
+                  <Segmented
+                    items={[
+                      { label: "Bank / Cash", value: "direct" },
+                      { label: "From wallet", value: "wallet" },
+                    ]}
+                    value={method}
+                    onChange={setMethod}
+                  />
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold">Paid from your wallet</p>
+                  <p className="mt-1 text-[13px] text-np-muted">Add money to your wallet first, then invest from your balance.</p>
+                </>
+              )}
               <p className="mt-3 flex items-center gap-1.5 text-[13px] text-np-muted">
                 <Wallet className="size-4" />
                 Wallet balance: <b className="text-np-text">{formatMoney(balance)}</b>
@@ -169,8 +183,8 @@ export default function InvestScreen({ projectId: initialProjectId }: { projectI
                     tone="danger"
                     icon={CircleAlert}
                     title="Not enough balance"
-                    message={`You need ${formatMoney(total - balance)} more. Add money or reduce shares.`}
-                    href="/user/wallet/request?type=DEPOSIT"
+                    message={`You need ${formatMoney(shortfall)} more to invest ${formatMoney(total)}. Add money to your wallet or reduce shares.`}
+                    href={addMoneyHref}
                   />
                 ) : (
                   <Notice tone="success" icon={Zap} title="Instant confirmation" message="Wallet investments are approved immediately and your return schedule is created right away." />
@@ -206,15 +220,21 @@ export default function InvestScreen({ projectId: initialProjectId }: { projectI
             <p className="text-[13px] text-np-muted">You pay</p>
             <p className="truncate text-xl font-bold">{formatMoney(total)}</p>
           </div>
-          <Button
-            size="lg"
-            icon={CircleCheck}
-            loading={isLoading && !confirming}
-            disabled={!project || !!blocked || insufficient || total <= 0}
-            onClick={submit}
-          >
-            {method === "wallet" ? "Pay & invest" : "Submit"}
-          </Button>
+          {insufficient ? (
+            <Button size="lg" icon={CirclePlus} onClick={() => router.push(addMoneyHref)}>
+              Add money
+            </Button>
+          ) : (
+            <Button
+              size="lg"
+              icon={CircleCheck}
+              loading={isLoading && !confirming}
+              disabled={!project || !!blocked || total <= 0 || (method === "wallet" && userLoading)}
+              onClick={submit}
+            >
+              {method === "wallet" ? "Pay & invest" : "Submit"}
+            </Button>
+          )}
         </div>
       </StickyFooter>
 

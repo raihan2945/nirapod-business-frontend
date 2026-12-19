@@ -1,13 +1,24 @@
 "use client";
 
 import React, { useState } from "react";
-import { Select, Input, Button, Modal, Radio, RadioChangeEvent } from "antd";
+import {
+  Select,
+  Input,
+  Button,
+  Modal,
+  Radio,
+  RadioChangeEvent,
+  DatePicker,
+} from "antd";
 // import BlogForm from "./form/BlogForm";
 import useCheckAccess from "@/utils/checkAccess";
 import { useAPIResponseHandler } from "@/contexts/ApiResponseHandlerContext";
 import { useClearInvestmentsByStatusMutation } from "@/state/features/projects/projectInvestmentApi";
+import UserFilterSelect from "../user/UserFilterSelect";
+import ProjectFilterSelect from "./InvestmentReturn/ProjectFilterSelect";
 
 const { Search } = Input;
+const { RangePicker } = DatePicker;
 
 //Icons
 import { MdAdd } from "react-icons/md";
@@ -46,7 +57,7 @@ const ProjectInvestmentHeader: React.FC<ComponentProps> = ({
     <>
       <h1 className="text-xl font-bold mb-6">Project Investments</h1>
 
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-end flex-wrap gap-4">
         <div className="my-2 flex items-end gap-3">
           {/* hard delete - solid red to signal it is permanent */}
           <Button
@@ -95,7 +106,41 @@ const ProjectInvestmentHeader: React.FC<ComponentProps> = ({
             />
           </div> */}
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-end gap-4 flex-wrap">
+          <div>
+            <p className="text-sm mb-1 opacity-70">Created Date</p>
+            <RangePicker
+              format="DD MMM YYYY"
+              allowEmpty={[true, true]}
+              onChange={(range) => {
+                //exact local-day boundaries, so the window matches what the
+                //admin picked regardless of the server's timezone
+                changeQuery({
+                  key: "fromDate",
+                  value: range?.[0]?.startOf("day").toISOString() || undefined,
+                });
+                changeQuery({
+                  key: "toDate",
+                  value: range?.[1]?.endOf("day").toISOString() || undefined,
+                });
+              }}
+            />
+          </div>
+          <div>
+            <p className="text-sm mb-1 opacity-70">Project</p>
+            <ProjectFilterSelect
+              width={280}
+              value={query["projectId"] || undefined}
+              onChange={(value) => changeQuery({ key: "projectId", value })}
+            />
+          </div>
+          <div>
+            <p className="text-sm mb-1 opacity-70">User</p>
+            <UserFilterSelect
+              value={query["userId"] || undefined}
+              onChange={(value) => changeQuery({ key: "userId", value })}
+            />
+          </div>
           <div>
             <p className="text-sm mb-1 opacity-70">Status </p>
             <Radio.Group

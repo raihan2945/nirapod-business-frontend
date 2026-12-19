@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, BriefcaseBusiness, ChevronRight, Eye, EyeOff, Sparkles, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, BriefcaseBusiness, ChevronRight, CircleX, Eye, EyeOff, Sparkles, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useCancelWalletTransactionMutation } from "@/state/features/wallet/walletTransactionApi";
 import { daysUntil, formatDate, formatDateTime, formatMoney, relativeDay } from "../lib/format";
+import { errorMessage } from "../lib/hooks";
 import { mediaUrl } from "../lib/project";
 import { statusLabel, toneClasses, type Tone } from "../lib/status";
 import type { Investment, InvestmentReturn, WalletTransaction } from "../lib/types";
-import { InfoRow, Skeleton, StatusBadge } from "../ui/primitives";
-import { Sheet } from "../ui/overlay";
+import { Button, InfoRow, Skeleton, StatusBadge } from "../ui/primitives";
+import { Sheet, useToast } from "../ui/overlay";
 
 /* ------------------------------ Quick action ----------------------------- */
 
@@ -344,8 +346,47 @@ export function TransactionItem({ item, onSelect }: { item: WalletTransaction; o
 
 export function TransactionSheet({ transaction: t, onClose }: { transaction: WalletTransaction | null; onClose: () => void }) {
   const proof = mediaUrl(t?.proof1);
+  const toast = useToast();
+  const [cancel, { isLoading: cancelling }] = useCancelWalletTransactionMutation();
+  const [confirming, setConfirming] = useState(false);
+
+  //only a withdrawal nobody has acted on yet can be taken back
+  const cancellable = t?.type === "WITHDRAWAL" && t.status === "PENDING";
+
+  const close = () => {
+    setConfirming(false);
+    onClose();
+  };
+
+  const doCancel = async () => {
+    if (!t) return;
+    const res = await cancel(t.id);
+    if ("error" in res) {
+      toast.error("Couldn't cancel", errorMessage(res.error));
+      setConfirming(false);
+      return;
+    }
+    toast.success("Withdrawal cancelled", `${formatMoney(t.amount)} is available in your wallet again.`);
+    close();
+  };
+
+  const footer = !cancellable ? undefined : confirming ? (
+    <>
+      <Button variant="outline" block onClick={() => setConfirming(false)} disabled={cancelling}>
+        Keep it
+      </Button>
+      <Button variant="danger" block icon={CircleX} loading={cancelling} onClick={doCancel}>
+        Yes, cancel
+      </Button>
+    </>
+  ) : (
+    <Button variant="danger" block icon={CircleX} onClick={() => setConfirming(true)}>
+      Cancel withdrawal
+    </Button>
+  );
+
   return (
-    <Sheet open={!!t} onClose={onClose} title={t ? `${statusLabel(t.type)} #${t.serial}` : ""}>
+    <Sheet open={!!t} onClose={() => !cancelling && close()} title={t ? `${statusLabel(t.type)} #${t.serial}` : ""} footer={footer}>
       {t && (
         <div>
           <div className="flex flex-col items-center gap-2 pb-4 pt-2">
@@ -366,6 +407,11 @@ export function TransactionSheet({ transaction: t, onClose }: { transaction: Wal
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={proof} alt="Payment proof" className="h-52 w-full object-cover" />
             </a>
+          )}
+          {cancellable && confirming && (
+            <p className="mt-4 text-[14px] leading-6 text-np-muted">
+              Cancel this request for <b className="text-np-text">{formatMoney(t.amount)}</b>? Nothing has left your wallet yet, so the full amount becomes available again right away.
+            </p>
           )}
         </div>
       )}

@@ -14,11 +14,7 @@ import NewsletterSection from "@/views/newsLetter/NewsLetterSection";
 import ProjectSection from "@/views/projects/ProjectSection";
 import HowItWorksSection from "@/views/howItWorks/HowItWorksSection";
 
-export default function Home({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function Home() {
   return (
     <StyleProvider hashPriority="high">
       <ConfigProvider

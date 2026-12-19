@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Building2, CircleArrowDown, CircleArrowUp, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useCreateNewWalletTransactionMutation } from "@/state/features/wallet/walletTransactionApi";
+import { useCreateNewWalletTransactionMutation, useGetAllWalletTransactionsQuery } from "@/state/features/wallet/walletTransactionApi";
 import { formatMoney, toIsoDay, toNumber } from "../lib/format";
-import { errorMessage, useAuthId, useMe } from "../lib/hooks";
-import type { WalletTransactionType } from "../lib/types";
+import { errorMessage, toQuery, useAuthId, useMe } from "../lib/hooks";
+import type { ListResponse, WalletTransaction, WalletTransactionType } from "../lib/types";
 import { Button, Card, Notice, rise } from "../ui/primitives";
 import { ImagePicker, SelectInput, TextArea, TextInput } from "../ui/form";
 import { useToast } from "../ui/overlay";
@@ -22,7 +22,7 @@ const PRESETS = [5000, 10000, 25000, 50000];
 
 //Add money (DEPOSIT) or withdraw (WITHDRAWAL). Both are filed as PENDING
 //requests - the balance only changes once an admin approves them.
-export default function WalletRequestScreen({ type: rawType }: { type?: string }) {
+export default function WalletRequestScreen({ type: rawType, amount: initialAmount }: { type?: string; amount?: string }) {
   const type: WalletTransactionType = rawType === "WITHDRAWAL" ? "WITHDRAWAL" : "DEPOSIT";
   const deposit = type === "DEPOSIT";
 
@@ -32,7 +32,10 @@ export default function WalletRequestScreen({ type: rawType }: { type?: string }
   const { user } = useMe();
   const [create, { isLoading }] = useCreateNewWalletTransactionMutation();
 
-  const [amount, setAmount] = useState("");
+  //a deposit opened from "not enough balance" arrives with the shortfall filled in
+  const [amount, setAmount] = useState(
+    deposit && /^\d+(\.\d{1,2})?$/.test(initialAmount ?? "") ? initialAmount! : "",
+  );
   const [paymentMethod, setPaymentMethod] = useState("Bank");
   const [paymentDate, setPaymentDate] = useState(toIsoDay(new Date()));
   const [transactionId, setTransactionId] = useState("");
@@ -40,10 +43,18 @@ export default function WalletRequestScreen({ type: rawType }: { type?: string }
   const [proof, setProof] = useState<File | null>(null);
   const [error, setError] = useState<string>();
 
+  //withdrawals still PENDING have not left the balance yet, but the money is
+  //promised to them - only what's left over can be requested again
+  const pendingQ = useGetAllWalletTransactionsQuery(toQuery({ status: "PENDING", type: "WITHDRAWAL", size: 100 }), { skip: deposit });
+  const pendingOut = ((pendingQ.data as ListResponse<WalletTransaction> | undefined)?.data ?? [])
+    .filter((t) => t.type === "WITHDRAWAL" && t.status === "PENDING")
+    .reduce((s, t) => s + toNumber(t.amount), 0);
+
   const balance = toNumber(user?.balance);
+  const available = Math.max(0, balance - pendingOut);
   const value = Number(amount || 0);
-  const overLimit = !deposit && value > balance;
-  const presets = deposit ? PRESETS : [Math.floor(balance / 4), Math.floor(balance / 2), Math.floor(balance)].filter((p) => p > 0);
+  const overLimit = !deposit && value > available;
+  const presets = deposit ? PRESETS : [Math.floor(available / 4), Math.floor(available / 2), Math.floor(available)].filter((p) => p > 0);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -52,7 +63,11 @@ export default function WalletRequestScreen({ type: rawType }: { type?: string }
       return;
     }
     if (overLimit) {
-      setError(`You can withdraw up to ${formatMoney(balance)}`);
+      setError(
+        pendingOut > 0
+          ? `${formatMoney(pendingOut)} is on hold for your pending withdrawals. You can withdraw up to ${formatMoney(available)}.`
+          : `You can withdraw up to ${formatMoney(available)}`,
+      );
       return;
     }
     setError(undefined);
@@ -128,6 +143,12 @@ export default function WalletRequestScreen({ type: rawType }: { type?: string }
             <Wallet className="size-[15px]" />
             Current balance <span className="font-bold text-np-text">{formatMoney(balance)}</span>
           </p>
+          {!deposit && pendingOut > 0 && (
+            <p className="mt-1 text-[13px] text-np-muted">
+              {formatMoney(pendingOut)} on hold for pending withdrawals · available{" "}
+              <span className="font-bold text-np-text">{formatMoney(available)}</span>
+            </p>
+          )}
         </Card>
 
         {!deposit && (

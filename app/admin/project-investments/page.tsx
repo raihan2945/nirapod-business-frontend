@@ -10,6 +10,10 @@ const Blogs = () => {
   const [query, setQuery] = useState({
     search: null,
     status: "",
+    userId: undefined as string | undefined,
+    projectId: undefined as string | undefined,
+    fromDate: undefined as string | undefined,
+    toDate: undefined as string | undefined,
   });
 
 
@@ -22,7 +26,12 @@ const Blogs = () => {
   return (     
     <div>
       <ProjectInvestmentHeader changeQuery={changeQuery} query={query} />
-      <ProjectInvestmentView data={data?.data} isLoading={isLoading} />
+      <ProjectInvestmentView
+        data={data?.data}
+        isLoading={isLoading}
+        query={query}
+        changeQuery={changeQuery}
+      />
     </div>
   );
 };

@@ -72,6 +72,15 @@ const walletTransactionApi = apiSlice.injectEndpoints({
       invalidatesTags: ["Wallet"],
     }),
 
+    //a member cancels their own PENDING withdrawal
+    cancelWalletTransaction: builder.mutation<any, string>({
+      query: (id) => ({
+        url: `/api/v1/wallet/transactions/${id}/cancel`,
+        method: "PATCH",
+      }),
+      invalidatesTags: ["Wallet"],
+    }),
+
     deleteWalletTransaction: builder.mutation<any, { id: string }>({
       query: (id) => ({
         url: `/api/v1/wallet/transactions/${id}`,
@@ -92,6 +101,7 @@ export const {
   useGetSingleWalletTransactionQuery,
   useCreateNewWalletTransactionMutation,
   useUpdateWalletTransactionMutation,
+  useCancelWalletTransactionMutation,
   useDeleteWalletTransactionMutation
 } = walletTransactionApi;
 export default walletTransactionApi;

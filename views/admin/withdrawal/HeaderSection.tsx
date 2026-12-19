@@ -45,6 +45,7 @@ const WithdrawHeader: React.FC<ComponentProps> = ({
                 { value: "PENDING", label: "Pending" },
                 { value: "APPROVED", label: "Approved" },
                 { value: "REJECTED", label: "Rejected" },
+                { value: "CANCELLED", label: "Cancelled by member" },
               ]}
             />
           </div>

@@ -3,6 +3,8 @@ export interface User {
   username: string;
   email: string;
   role: string;
+  //wallet balance - a Prisma Decimal, so the API usually sends it as a string
+  balance?: string | number;
   // Add other user properties here
 }
 

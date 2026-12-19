@@ -17,6 +17,8 @@ import { useAPIResponseHandler } from "@/contexts/ApiResponseHandlerContext";
 import { useDeleteBlogByIdMutation } from "@/state/features/blogs/blogsApi";
 import InvestmentReturnForm from "./InvestmentReturnForm";
 import ReturnDetailView from "./ReturnDetailView";
+import InvestmentInfo from "../../user/InvestmentInfo";
+import { UserRound } from "lucide-react";
 import { format, isBefore, startOfDay, isSameDay, addDays } from "date-fns";
 
 interface ComponentProps {
@@ -32,6 +34,7 @@ const InvestmentReturnView: React.FC<ComponentProps> = ({
 
   const [isEdit, setIsEdit] = useState<any>(null);
   const [isView, setIsView] = useState<any>(null);
+  const [viewUserId, setViewUserId] = useState<string | null>(null);
 
   const { handleResponse } = useAPIResponseHandler();
 
@@ -111,14 +114,28 @@ const InvestmentReturnView: React.FC<ComponentProps> = ({
       title: "Investor",
       dataIndex: "userId",
       key: "userId",
-      render: (text, data: any) => (
-        <div className="min-w-0">
-          <p className="truncate">{data?.ProjectInvestment?.User?.fullName}</p>
-          <Tag color="blue" className="mt-1">
-            #{data?.ProjectInvestment?.User?.serial}
-          </Tag>
-        </div>
-      ),
+      render: (text, data: any) => {
+        const user = data?.ProjectInvestment?.User;
+        const id = user?.id || data?.ProjectInvestment?.userId;
+        return (
+          <div className="min-w-0">
+            <Button
+              size="small"
+              icon={<UserRound className="size-3.5" />}
+              disabled={!id}
+              onClick={() => setViewUserId(id)}
+              title="View profile & financial status"
+            >
+              <span className="max-w-[150px] truncate">
+                {user?.fullName || `User #${user?.serial ?? ""}`}
+              </span>
+            </Button>
+            <Tag color="blue" className="mt-1 block w-fit">
+              #{user?.serial}
+            </Tag>
+          </div>
+        );
+      },
     },
     {
       title: "Project ID(SL)",
@@ -327,6 +344,21 @@ const InvestmentReturnView: React.FC<ComponentProps> = ({
         styles={{ body: { padding: 0 } }}
       >
         <ReturnDetailView info={isView} />
+      </Modal>
+
+      {/* investor profile + financial status */}
+      <Modal
+        centered
+        open={!!viewUserId}
+        onCancel={() => setViewUserId(null)}
+        footer={null}
+        destroyOnHidden={true}
+        width="90vw"
+        style={{ maxWidth: 1200 }}
+      >
+        {viewUserId && (
+          <InvestmentInfo userId={viewUserId} defaultTab="profile" />
+        )}
       </Modal>
 
       {/* edit blog form */}

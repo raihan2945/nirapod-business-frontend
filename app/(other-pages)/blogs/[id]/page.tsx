@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,8 +21,10 @@ import { useGetSingleBlogByIdQuery } from "@/state/features/blogs/blogsApi";
 export default function BlogDetailsPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  //Next 15 passes params as a promise
+  const { id } = use(params);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   const [project, setProject] = useState<any>(null);
@@ -34,7 +36,7 @@ export default function BlogDetailsPage({
 
   const [isCreate, setIsCreate] = useState<any>(null);
 
-  const { data } = useGetSingleBlogByIdQuery(params.id);
+  const { data } = useGetSingleBlogByIdQuery(id);
 
   const userId = useSelector((state: RootState) => state.auth?.id);
   const { data: userData, isLoading, isError } = useGetUserByIdQuery(userId);

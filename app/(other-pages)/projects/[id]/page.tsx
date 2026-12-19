@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -79,8 +79,10 @@ function englishToBanglaNumber(value: number) {
 export default function ProjectDetailsPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  //Next 15 passes params as a promise
+  const { id } = use(params);
   const router = useRouter();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
@@ -93,7 +95,7 @@ export default function ProjectDetailsPage({
 
   const [isCreate, setIsCreate] = useState<any>(null);
 
-  const { data } = useGetSingleProjectByIdQuery(params.id);
+  const { data } = useGetSingleProjectByIdQuery(id);
 
   const userId = useSelector((state: RootState) => state.auth?.id);
   const { data: userData, isLoading, isError } = useGetUserByIdQuery(userId);

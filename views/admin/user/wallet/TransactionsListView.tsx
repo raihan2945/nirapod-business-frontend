@@ -140,7 +140,9 @@ const TransactionsListView = ({
               ? "text-green-600"
               : text == "REJECTED"
                 ? "text-red-500"
-                : "text-yellow-500",
+                : text == "CANCELLED"
+                  ? "text-gray-400"
+                  : "text-yellow-500",
           )}
         >
           {text}

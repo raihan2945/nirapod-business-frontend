@@ -28,10 +28,12 @@ const InvestorInvestments = ({
   userId,
   isAdmin,
   showBankInfo,
+  hideCounter,
 }: {
   userId: string;
   isAdmin?: boolean;
   showBankInfo?: boolean;
+  hideCounter?: boolean;
   setIsEdit?:boolean
 }) => {
   const [query, setQuery] = useState({
@@ -161,7 +163,7 @@ const InvestorInvestments = ({
 
   return (
     <div>
-      <CounterView userId={userId} />
+      {!hideCounter && <CounterView userId={userId} />}
       <div className="flex justify-end gap-2 pb-3 flex-wrap">
         {!isAdmin && (
           <Button
@@ -251,7 +253,12 @@ const InvestorInvestments = ({
           },
         }}
       >
-        <InvestmentView setIsEdit={isAdmin} investment={isEdit} />
+        {/* the setter both closes the modal after an update and, being set only
+            for admins, shows the approve/reject controls */}
+        <InvestmentView
+          setIsEdit={isAdmin ? setIsEdit : undefined}
+          investment={isEdit}
+        />
       </Modal>
 
       {/* Deposit/withdraw to wallet */}
@@ -303,6 +310,8 @@ const InvestorInvestments = ({
           userId={userId}
           project={isCreate}
           projectId={isCreate?.id || ""}
+          //not enough balance: open this page's own Add Money form
+          onAddMoney={() => setOpenTransaction("DEPOSIT")}
         />
         {/* </div> */}
       </Modal>

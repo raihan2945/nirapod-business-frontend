@@ -16,6 +16,8 @@ import { useGetAllProjectsQuery } from "@/state/features/projects/projectsApi";
 import { generateQueryArray } from "@/utils/query";
 import { Minus, Plus } from "lucide-react";
 import { useGetUserByIdV2Query } from "@/state/features/user/userApi";
+import { DIRECT_INVESTMENT_ENABLED } from "@/utils/featureFlags";
+import { useRouter } from "next/navigation";
 
 // ✅ Zod schema for validation
 const blogFormSchema = z.object({
@@ -47,6 +49,9 @@ interface ComponentProps {
   projectId?: string;
   userId: string;
   project?: any;
+  //opens the caller's own "add money" flow; without it the form goes to the
+  //wallet deposit page with the shortfall filled in
+  onAddMoney?: () => void;
 }
 
 const InvestmentForm: React.FC<ComponentProps> = ({
@@ -56,7 +61,9 @@ const InvestmentForm: React.FC<ComponentProps> = ({
   projectId,
   userId,
   project,
+  onAddMoney,
 }) => {
+  const router = useRouter();
   const [coverPhotoPreview, setCoverPhotoPreview] = useState<string | null>(
     null,
   );
@@ -65,7 +72,9 @@ const InvestmentForm: React.FC<ComponentProps> = ({
   const [createNew] = useCreateNewProjectInvestmentMutation();
   const [updateOne] = useUpdateBlogByIdMutation();
   const [qty, setQty] = useState(1);
-  const [methodValue, setMethodValue] = useState("direct");
+  const [methodValue, setMethodValue] = useState(
+    DIRECT_INVESTMENT_ENABLED ? "direct" : "fromWallet",
+  );
   const [customQty, setCustomQty] = useState(false);
   const [customValue, setCustomValue] = useState<number>(0);
 
@@ -117,7 +126,11 @@ const InvestmentForm: React.FC<ComponentProps> = ({
       formData.append("userId", userId);
       formData.append("amount", data.amount.toString());
       formData.append("qty", qty.toString());
-      formData.append("paymentMethod", data.paymentMethod || "");
+      //the method select is hidden for wallet payments, and the API requires one
+      formData.append(
+        "paymentMethod",
+        methodValue == "fromWallet" ? "WALLET" : data.paymentMethod || "Bank",
+      );
       data.paymentDate && formData.append("paymentDate", data?.paymentDate);
       formData.append("transactionId", data.transactionId || "");
       formData.append("comments", data.comments || "");
@@ -148,6 +161,23 @@ const InvestmentForm: React.FC<ComponentProps> = ({
       alert("Failed to create blog.");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  //wait for the balance before judging it - a loading balance reads as 0
+  const balance = Number(userData?.data?.balance || 0);
+  const total = Number(watch("amount") || 0);
+  const insufficient =
+    methodValue !== "direct" && !userLoading && total > balance;
+  //round up to whole taka so the deposit always covers the investment
+  const shortfall = Math.ceil(Math.max(0, total - balance));
+
+  const addMoney = () => {
+    modalCancel();
+    if (onAddMoney) {
+      onAddMoney();
+    } else {
+      router.push(`/user/wallet/request?type=DEPOSIT&amount=${shortfall}`);
     }
   };
 
@@ -212,17 +242,31 @@ const InvestmentForm: React.FC<ComponentProps> = ({
         <Card style={{ marginBottom: ".5rem" }}>
           <div className="flex flex-col md:flex-row justify-between md:items-center gap-2">
             <div>
-              <h1 className="mb-2 text-md ">Choose the investment Method</h1>
-              <Radio.Group
-                value={methodValue}
-                onChange={(e) => {
-                  setMethodValue(e.target.value);
-                }}
-                buttonStyle="solid"
-              >
-                <Radio.Button value="direct">Direct</Radio.Button>
-                <Radio.Button value="fromWallet">From Wallet</Radio.Button>
-              </Radio.Group>
+              {DIRECT_INVESTMENT_ENABLED ? (
+                <>
+                  <h1 className="mb-2 text-md ">Choose the investment Method</h1>
+                  <Radio.Group
+                    value={methodValue}
+                    onChange={(e) => {
+                      setMethodValue(e.target.value);
+                    }}
+                    buttonStyle="solid"
+                  >
+                    <Radio.Button value="direct">Direct</Radio.Button>
+                    <Radio.Button value="fromWallet">From Wallet</Radio.Button>
+                  </Radio.Group>
+                </>
+              ) : (
+                <>
+                  <h1 className="mb-1 text-md font-semibold">
+                    Paid from your wallet
+                  </h1>
+                  <p className="text-sm text-gray-500">
+                    Add money to your wallet first, then invest from your
+                    balance.
+                  </p>
+                </>
+              )}
             </div>
             <div className="text-align-right flex flex-col md:items-end">
               <h1 className="text-md">Your Wallet Balance</h1>
@@ -389,26 +433,39 @@ const InvestmentForm: React.FC<ComponentProps> = ({
           </div>
         </Card>
 
-        {methodValue !== "direct" &&
-          Number(watch("amount") || 0) >
-            Number(userData?.data?.balance || 0) && (
-            <p className="mt-2 text-lg text-red-500 font-semibold">
-              Your wallet balance is : ৳{userData?.data?.balance}
+        {insufficient && (
+          <div className="mt-3 rounded border border-red-200 bg-red-50 p-3">
+            <p className="font-semibold text-red-600">Not enough balance</p>
+            <p className="text-sm text-red-600">
+              You need ৳{shortfall} more to invest ৳{total}. Your wallet
+              balance is ৳{balance}. Add money to your wallet or reduce the
+              number of shares.
             </p>
-          )}
+          </div>
+        )}
 
-        <Button
-          // htmlType="submit"
-          disabled={
-            methodValue !== "direct" &&
-            Number(watch("amount") || 0) > Number(userData?.data?.balance || 0)
-          }
-          onClick={() => onSubmit(getValues())}
-          className="mt-3 w-full cursor-pointer bg-green-600 text-white py-2 rounded hover:bg-green-700/80"
-          type="primary"
-        >
-          Send
-        </Button>
+        {insufficient ? (
+          <Button
+            onClick={addMoney}
+            className="mt-3 w-full cursor-pointer py-2 rounded"
+            type="primary"
+            style={{ backgroundColor: "black" }}
+          >
+            Add Money
+          </Button>
+        ) : (
+          <Button
+            // htmlType="submit"
+            disabled={
+              isSubmitting || (methodValue !== "direct" && userLoading)
+            }
+            onClick={() => onSubmit(getValues())}
+            className="mt-3 w-full cursor-pointer bg-green-600 text-white py-2 rounded hover:bg-green-700/80"
+            type="primary"
+          >
+            Send
+          </Button>
+        )}
       </form>
 
       <Modal

@@ -9,6 +9,7 @@ import { HiOutlineSquares2X2 } from "react-icons/hi2";
 interface ProjectFilterSelectProps {
   value?: string;
   onChange: (projectId: string | undefined) => void;
+  width?: number;
 }
 
 const statusColor: Record<string, string> = {
@@ -44,6 +45,7 @@ const ProjectThumb: React.FC<{ project: any; size: number }> = ({
 const ProjectFilterSelect: React.FC<ProjectFilterSelectProps> = ({
   value,
   onChange,
+  width = 380,
 }) => {
   const { data, isLoading } = useGetAllProjectsQuery([]);
 
@@ -73,7 +75,7 @@ const ProjectFilterSelect: React.FC<ProjectFilterSelectProps> = ({
           <HiOutlineSquares2X2 size={16} /> All projects
         </span>
       }
-      style={{ width: 380 }}
+      style={{ width }}
       popupMatchSelectWidth={440}
       listHeight={360}
       options={options}
