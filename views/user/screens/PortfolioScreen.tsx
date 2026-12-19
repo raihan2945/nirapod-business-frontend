@@ -9,21 +9,24 @@ import type { Investment, InvestmentStatus } from "../lib/types";
 import { InvestmentCard, StatTile } from "../components/finance";
 import { EmptyState, ErrorState, FilterChips, ListSkeleton, LoadMore, rise } from "../ui/primitives";
 import { HeaderIconButton, PageTitle } from "../shell/ScreenHeader";
+import { useI18n } from "../i18n/I18nProvider";
+import type { Messages } from "../i18n/messages";
 
 type Filter = InvestmentStatus | "ALL";
 
-const FILTERS: { label: string; value: Filter }[] = [
-  { label: "All", value: "ALL" },
-  { label: "Active", value: "APPROVED" },
-  { label: "Pending", value: "PENDING" },
-  { label: "Completed", value: "CLOSED" },
-  { label: "Rejected", value: "REJECTED" },
-  { label: "Cancelled", value: "CANCELLED" },
+const FILTERS: { label: keyof Messages["portfolio"]; value: Filter }[] = [
+  { label: "all", value: "ALL" },
+  { label: "active", value: "APPROVED" },
+  { label: "pending", value: "PENDING" },
+  { label: "completed", value: "CLOSED" },
+  { label: "rejected", value: "REJECTED" },
+  { label: "cancelled", value: "CANCELLED" },
 ];
 
 const isFilter = (v?: string): v is Filter => !!v && FILTERS.some((f) => f.value === v);
 
 export default function PortfolioScreen({ status }: { status?: string }) {
+  const { t } = useI18n();
   const [filter, setFilter] = useState<Filter>(isFilter(status) ? status : "ALL");
   const { counts } = useCounts();
   const page = usePageSize();
@@ -43,25 +46,27 @@ export default function PortfolioScreen({ status }: { status?: string }) {
   const q = useGetAllProjectInvestmentsQuery(toQuery({ status: filter, size: page.size }));
   const list = listOf<Investment>(q, page.size);
 
+  const filters = FILTERS.map((f) => ({ label: t.portfolio[f.label] as string, value: f.value }));
+
   return (
     <div>
       <PageTitle
-        title="Portfolio"
-        subtitle="Your investments and their status"
+        title={t.portfolio.title}
+        subtitle={t.portfolio.subtitle}
         right={
-          <HeaderIconButton href="/user/returns" label="Return schedule">
+          <HeaderIconButton href="/user/returns" label={t.nav.returns}>
             <CalendarDays className="size-5" />
           </HeaderIconButton>
         }
       />
 
       <div {...rise(0)} className="grid animate-np-rise grid-cols-3 gap-2 sm:gap-3">
-        <StatTile icon={TrendingUp} label="Active capital" value={formatMoneyCompact(counts?.totalInvestedAmount)} />
-        <StatTile icon={Layers} tone="info" label="Projects" value={counts?.totalProjects ?? "—"} />
+        <StatTile icon={TrendingUp} label={t.portfolio.activeCapital} value={formatMoneyCompact(counts?.totalInvestedAmount)} />
+        <StatTile icon={Layers} tone="info" label={t.portfolio.projects} value={counts?.totalProjects ?? "—"} />
         <StatTile
           icon={Hourglass}
           tone="warning"
-          label="Pending"
+          label={t.portfolio.pending}
           value={counts?.totalPendingInvestments ?? "—"}
           highlight={!!counts?.totalPendingInvestments}
           onClick={() => setFilter("PENDING")}
@@ -69,7 +74,7 @@ export default function PortfolioScreen({ status }: { status?: string }) {
       </div>
 
       <div className="py-4">
-        <FilterChips items={FILTERS} value={filter} onChange={setFilter} />
+        <FilterChips items={filters} value={filter} onChange={setFilter} />
       </div>
 
       {list.loading ? (
@@ -90,9 +95,9 @@ export default function PortfolioScreen({ status }: { status?: string }) {
       ) : (
         <EmptyState
           icon={ChartPie}
-          title={filter === "ALL" ? "No investments yet" : "Nothing in this list"}
-          message={filter === "ALL" ? "Pick a project and start earning halal returns." : "Try a different filter."}
-          actionLabel={filter === "ALL" ? "Browse projects" : undefined}
+          title={filter === "ALL" ? t.portfolio.emptyAll : t.portfolio.emptyFiltered}
+          message={filter === "ALL" ? t.portfolio.emptyAllMsg : t.portfolio.emptyFilteredMsg}
+          actionLabel={filter === "ALL" ? t.common.browseProjects : undefined}
           actionHref={filter === "ALL" ? "/user/projects" : undefined}
         />
       )}

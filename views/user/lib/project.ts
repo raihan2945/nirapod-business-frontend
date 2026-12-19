@@ -1,5 +1,6 @@
 import { baseUrl } from "@/utils/baseUrl";
-import { isPast, percent, toNumber } from "./format";
+import { formatNumber, isPast, percent, toNumber } from "./format";
+import { messages } from "../i18n/messages";
 import type { Project, ProjectSection } from "./types";
 
 //stored values are bare filenames; a few legacy rows hold full URLs
@@ -23,12 +24,12 @@ export const shareStats = (project?: Project | null) => {
 
 //only an ACTIVE, not-yet-closed, not-sold-out project takes money
 export const investBlockReason = (project?: Project | null): string | null => {
-  if (!project) return "Project not found";
-  if (project.status !== "ACTIVE") return "This project is not open for investment";
-  if (project.closedDate && isPast(project.closedDate)) return "The investment window has closed";
-  if (Number(project.projectDuration || 0) <= 0 || Number(project.repayment || 0) <= 0)
-    return "This project's repayment schedule isn't configured yet";
-  if (shareStats(project).remaining <= 0) return "All shares have been sold";
+  const m = messages().project;
+  if (!project) return m.notFound;
+  if (project.status !== "ACTIVE") return m.notOpen;
+  if (project.closedDate && isPast(project.closedDate)) return m.windowClosed;
+  if (Number(project.projectDuration || 0) <= 0 || Number(project.repayment || 0) <= 0) return m.scheduleMissing;
+  if (shareStats(project).remaining <= 0) return m.soldOut;
   return null;
 };
 
@@ -37,12 +38,13 @@ export const investBlockReason = (project?: Project | null): string | null => {
 export const roiLabel = (project?: Project | null): string => {
   const n = toNumber(project?.expectedRoiLabel);
   if (!(n > 0)) return "—";
-  return `${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
+  return `${formatNumber(n.toLocaleString("en-US", { maximumFractionDigits: 2 }))}%`;
 };
 
 export const markupLabel = (project?: Project | null): { label: string; value: string } => {
-  if (project?.musharakaMarkupReturn) return { label: "Musharakah markup", value: `${project.musharakaMarkupReturn}%` };
-  return { label: "Murabaha markup", value: `${toNumber(project?.murabahaMarkupReturn)}%` };
+  const m = messages().project;
+  if (project?.musharakaMarkupReturn) return { label: m.musharakah, value: `${formatNumber(project.musharakaMarkupReturn)}%` };
+  return { label: m.murabaha, value: `${formatNumber(toNumber(project?.murabahaMarkupReturn))}%` };
 };
 
 //what each share pays back per repayment, and in total

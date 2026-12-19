@@ -1,4 +1,6 @@
-export type Tone = "success" | "warning" | "danger" | "info" | "neutral";
+import { messages } from "../i18n/messages";
+
+export type Tone ="success" | "warning" | "danger" | "info" | "neutral";
 
 //foreground / soft background class pairs per tone
 export const toneClasses: Record<Tone, { fg: string; bg: string; dot: string }> = {
@@ -24,22 +26,11 @@ const STATUS_TONE: Record<string, Tone> = {
   EXPIRED: "danger",
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  APPROVED: "Approved",
-  PAID: "Paid",
-  ACTIVE: "Active",
-  COMPLETED: "Completed",
-  PENDING: "Pending",
-  ON_GOING: "Ongoing",
-  CLOSED: "Closed",
-  INACTIVE: "Inactive",
-  REJECTED: "Rejected",
-  CANCELLED: "Cancelled",
-  EXPIRED: "Expired",
-  DEPOSIT: "Deposit",
-  WITHDRAWAL: "Withdrawal",
-};
-
 export const statusTone = (status?: string | null): Tone => (status && STATUS_TONE[status]) || "neutral";
 
-export const statusLabel = (status?: string | null): string => (status && STATUS_LABEL[status]) || status || "—";
+//labels live in i18n/messages (status.*), in the portal language
+export const statusLabel = (status?: string | null): string => (status && messages().status[status]) || status || "—";
+
+//stored paymentMethod values ("Bank", "Cash", "WALLET") as the user reads
+//them; anything else an admin typed is shown as-is
+export const methodLabel = (method?: string | null): string => (method && messages().methods[method]) || method || "—";

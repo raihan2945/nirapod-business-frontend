@@ -9,10 +9,12 @@ import type { ListResponse, WalletTransaction, WalletTransactionType } from "../
 import { QuickAction, TransactionItem, TransactionSheet } from "../components/finance";
 import { Card, EmptyState, ErrorState, ListSkeleton, LoadMore, Segmented, Skeleton, rise } from "../ui/primitives";
 import { PageTitle } from "../shell/ScreenHeader";
+import { useI18n } from "../i18n/I18nProvider";
 
 type Filter = WalletTransactionType | "ALL";
 
 export default function WalletScreen() {
+  const { t } = useI18n();
   const [filter, setFilter] = useState<Filter>("ALL");
   const [selected, setSelected] = useState<WalletTransaction | null>(null);
   const { user, isLoading: meLoading } = useMe();
@@ -27,18 +29,18 @@ export default function WalletScreen() {
   //pending requests don't move the balance yet - surface them separately
   const pendingQ = useGetAllWalletTransactionsQuery(toQuery({ status: "PENDING", size: 100 }));
   const pending = (pendingQ.data as ListResponse<WalletTransaction> | undefined)?.data ?? [];
-  const pendingIn = pending.filter((t) => t.type === "DEPOSIT").reduce((s, t) => s + toNumber(t.amount), 0);
-  const pendingOut = pending.filter((t) => t.type === "WITHDRAWAL").reduce((s, t) => s + toNumber(t.amount), 0);
+  const pendingIn = pending.filter((tx) => tx.type === "DEPOSIT").reduce((s, tx) => s + toNumber(tx.amount), 0);
+  const pendingOut = pending.filter((tx) => tx.type === "WITHDRAWAL").reduce((s, tx) => s + toNumber(tx.amount), 0);
 
   return (
     <div>
-      <PageTitle title="Wallet" />
+      <PageTitle title={t.wallet.title} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,380px)_1fr] lg:items-start">
         <div {...rise(0)} className="relative animate-np-rise overflow-hidden rounded-[28px] bg-gradient-to-br from-[#123F31] to-[#1C6B4B] p-5 text-white sm:p-6 lg:sticky lg:top-8">
           <span aria-hidden className="pointer-events-none absolute -right-20 -top-24 size-56 rounded-full border-[28px] border-white/[0.05]" />
           <div className="relative flex items-center justify-between">
-            <span className="text-[13px] font-medium text-white/75">Available balance</span>
+            <span className="text-[13px] font-medium text-white/75">{t.wallet.available}</span>
             <Wallet className="size-5 text-white/60" />
           </div>
           {meLoading ? (
@@ -51,21 +53,21 @@ export default function WalletScreen() {
               {pendingIn > 0 && (
                 <span className="flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
                   <ArrowDown className="size-3" />
-                  {formatMoney(pendingIn)} incoming
+                  {t.wallet.incoming(formatMoney(pendingIn))}
                 </span>
               )}
               {pendingOut > 0 && (
                 <span className="flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
                   <ArrowUp className="size-3" />
-                  {formatMoney(pendingOut)} processing
+                  {t.wallet.processing(formatMoney(pendingOut))}
                 </span>
               )}
             </div>
           )}
           <div className="relative mt-5 flex">
-            <QuickAction onDark icon={CirclePlus} label="Add money" href="/user/wallet/request?type=DEPOSIT" />
-            <QuickAction onDark icon={CircleArrowUp} label="Withdraw" href="/user/wallet/request?type=WITHDRAWAL" />
-            <QuickAction onDark icon={BriefcaseBusiness} label="Invest" href="/user/invest" />
+            <QuickAction onDark icon={CirclePlus} label={t.quick.addMoney} href="/user/wallet/request?type=DEPOSIT" />
+            <QuickAction onDark icon={CircleArrowUp} label={t.quick.withdraw} href="/user/wallet/request?type=WITHDRAWAL" />
+            <QuickAction onDark icon={BriefcaseBusiness} label={t.quick.invest} href="/user/invest" />
           </div>
         </div>
 
@@ -73,9 +75,9 @@ export default function WalletScreen() {
           <Segmented
             className="mb-4"
             items={[
-              { label: "All", value: "ALL" },
-              { label: "Money in", value: "DEPOSIT" },
-              { label: "Money out", value: "WITHDRAWAL" },
+              { label: t.wallet.all, value: "ALL" },
+              { label: t.wallet.moneyIn, value: "DEPOSIT" },
+              { label: t.wallet.moneyOut, value: "WITHDRAWAL" },
             ]}
             value={filter}
             onChange={setFilter}
@@ -95,7 +97,7 @@ export default function WalletScreen() {
               <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onMore={page.more} />
             </>
           ) : (
-            <EmptyState icon={Receipt} title="No transactions yet" message="Add money to your wallet to invest instantly in any open project." />
+            <EmptyState icon={Receipt} title={t.wallet.noTx} message={t.wallet.noTxMsg} />
           )}
         </div>
       </div>

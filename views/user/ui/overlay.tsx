@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { createPortal } from "react-dom";
 import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "../i18n/I18nProvider";
 
 /* ---------------------------------- Sheet -------------------------------- */
 
@@ -20,6 +21,7 @@ interface SheetProps {
 //bottom sheet on phones, centred dialog from sm up - mounts nothing while closed
 export function Sheet({ open, onClose, title, children, footer, size = "md" }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!open) return;
@@ -38,7 +40,7 @@ export function Sheet({ open, onClose, title, children, footer, size = "md" }: S
 
   return createPortal(
     <div className="fixed inset-0 z-[1000] flex animate-np-fade items-end justify-center bg-np-deeper/45 sm:items-center sm:p-6">
-      <button type="button" aria-label="Close" className="absolute inset-0 cursor-default" onClick={onClose} />
+      <button type="button" aria-label={t.common.close} className="absolute inset-0 cursor-default" onClick={onClose} />
       <div
         ref={panel}
         role="dialog"
@@ -56,7 +58,7 @@ export function Sheet({ open, onClose, title, children, footer, size = "md" }: S
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t.common.close}
             className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-np-muted hover:bg-np-surface-muted"
           >
             <X className="size-5" />

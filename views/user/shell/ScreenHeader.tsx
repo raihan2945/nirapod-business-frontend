@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
+import { useI18n } from "../i18n/I18nProvider";
 
 //title block for the five tab roots
 export function PageTitle({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
@@ -20,6 +21,7 @@ export function PageTitle({ title, subtitle, right }: { title: string; subtitle?
 //sticky header with a back button for screens below a tab
 export function ScreenHeader({ title, subtitle, back, right }: { title: string; subtitle?: string; back: string; right?: ReactNode }) {
   const router = useRouter();
+  const { t } = useI18n();
   const goBack = () => {
     //only step back inside the portal; a deep link lands on the parent screen
     if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) router.back();
@@ -31,7 +33,7 @@ export function ScreenHeader({ title, subtitle, back, right }: { title: string; 
       <button
         type="button"
         onClick={goBack}
-        aria-label="Go back"
+        aria-label={t.common.goBack}
         className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-np-border bg-white text-np-text transition-colors hover:bg-np-surface-muted"
       >
         <ChevronLeft className="size-5" />

@@ -12,17 +12,15 @@ import { Button, Card, Notice, rise } from "../ui/primitives";
 import { ImagePicker, SelectInput, TextArea, TextInput } from "../ui/form";
 import { useToast } from "../ui/overlay";
 import { ScreenHeader, StickyFooter } from "../shell/ScreenHeader";
-
-const METHODS = [
-  { label: "Bank transfer", value: "Bank" },
-  { label: "Cash", value: "Cash" },
-];
+import { useI18n } from "../i18n/I18nProvider";
 
 const PRESETS = [5000, 10000, 25000, 50000];
 
 //Add money (DEPOSIT) or withdraw (WITHDRAWAL). Both are filed as PENDING
 //requests - the balance only changes once an admin approves them.
 export default function WalletRequestScreen({ type: rawType, amount: initialAmount }: { type?: string; amount?: string }) {
+  const { t } = useI18n();
+  const w = t.walletRequest;
   const type: WalletTransactionType = rawType === "WITHDRAWAL" ? "WITHDRAWAL" : "DEPOSIT";
   const deposit = type === "DEPOSIT";
 
@@ -31,6 +29,12 @@ export default function WalletRequestScreen({ type: rawType, amount: initialAmou
   const userId = useAuthId();
   const { user } = useMe();
   const [create, { isLoading }] = useCreateNewWalletTransactionMutation();
+
+  //values stay the API's ("Bank" / "Cash"); only the labels translate
+  const methods = [
+    { label: t.methods.bankTransfer, value: "Bank" },
+    { label: t.methods.cash, value: "Cash" },
+  ];
 
   //a deposit opened from "not enough balance" arrives with the shortfall filled in
   const [amount, setAmount] = useState(
@@ -47,8 +51,8 @@ export default function WalletRequestScreen({ type: rawType, amount: initialAmou
   //promised to them - only what's left over can be requested again
   const pendingQ = useGetAllWalletTransactionsQuery(toQuery({ status: "PENDING", type: "WITHDRAWAL", size: 100 }), { skip: deposit });
   const pendingOut = ((pendingQ.data as ListResponse<WalletTransaction> | undefined)?.data ?? [])
-    .filter((t) => t.type === "WITHDRAWAL" && t.status === "PENDING")
-    .reduce((s, t) => s + toNumber(t.amount), 0);
+    .filter((tx) => tx.type === "WITHDRAWAL" && tx.status === "PENDING")
+    .reduce((s, tx) => s + toNumber(tx.amount), 0);
 
   const balance = toNumber(user?.balance);
   const available = Math.max(0, balance - pendingOut);
@@ -59,15 +63,11 @@ export default function WalletRequestScreen({ type: rawType, amount: initialAmou
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!/^\d+(\.\d{1,2})?$/.test(amount) || value <= 0) {
-      setError("Enter a valid amount");
+      setError(w.invalidAmount);
       return;
     }
     if (overLimit) {
-      setError(
-        pendingOut > 0
-          ? `${formatMoney(pendingOut)} is on hold for your pending withdrawals. You can withdraw up to ${formatMoney(available)}.`
-          : `You can withdraw up to ${formatMoney(available)}`,
-      );
+      setError(pendingOut > 0 ? w.onHold(formatMoney(pendingOut), formatMoney(available)) : w.upTo(formatMoney(available)));
       return;
     }
     setError(undefined);
@@ -86,21 +86,21 @@ export default function WalletRequestScreen({ type: rawType, amount: initialAmou
 
     const res = await create({ data: form });
     if ("error" in res) {
-      toast.error("Request failed", errorMessage(res.error));
+      toast.error(w.failed, errorMessage(res.error));
       return;
     }
-    toast.success(deposit ? "Deposit request sent" : "Withdrawal requested", "You'll see it in your wallet once it's approved.");
+    toast.success(deposit ? w.depositSent : w.withdrawalRequested, w.onceApproved);
     router.push("/user/wallet");
   };
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-xl">
-      <ScreenHeader title={deposit ? "Add money" : "Withdraw"} subtitle={deposit ? "Top up your wallet" : "Send money to your bank"} back="/user/wallet" />
+      <ScreenHeader title={deposit ? w.addMoney : w.withdraw} subtitle={deposit ? w.depositSub : w.withdrawSub} back="/user/wallet" />
 
       <div className="space-y-4">
         <Card {...rise(0)} className="animate-np-rise">
           <label htmlFor="amount" className="text-[13px] text-np-muted">
-            Amount
+            {w.amount}
           </label>
           <div className="mt-1 flex items-center gap-2">
             <span className="text-[30px] font-extrabold text-np-muted">৳</span>
@@ -134,19 +134,18 @@ export default function WalletRequestScreen({ type: rawType, amount: initialAmou
                     String(p) === amount ? "bg-np-primary-dark text-white" : "bg-np-primary-soft text-np-text hover:bg-[#d6efdf]",
                   )}
                 >
-                  {!deposit && i === presets.length - 1 ? "Max" : formatMoney(p)}
+                  {!deposit && i === presets.length - 1 ? w.max : formatMoney(p)}
                 </button>
               ))}
             </div>
           )}
           <p className="mt-3 flex items-center gap-1.5 text-[13px] text-np-muted">
             <Wallet className="size-[15px]" />
-            Current balance <span className="font-bold text-np-text">{formatMoney(balance)}</span>
+            {w.currentBalance} <span className="font-bold text-np-text">{formatMoney(balance)}</span>
           </p>
           {!deposit && pendingOut > 0 && (
             <p className="mt-1 text-[13px] text-np-muted">
-              {formatMoney(pendingOut)} on hold for pending withdrawals · available{" "}
-              <span className="font-bold text-np-text">{formatMoney(available)}</span>
+              {w.onHoldLine(formatMoney(pendingOut))} <span className="font-bold text-np-text">{formatMoney(available)}</span>
             </p>
           )}
         </Card>
@@ -155,28 +154,28 @@ export default function WalletRequestScreen({ type: rawType, amount: initialAmou
           <Notice
             tone="info"
             icon={Building2}
-            title="Paid to your registered bank account"
-            message={user?.bankAccountNo ? `${user.bankName ?? "Bank"} · A/C ${user.bankAccountNo}` : "Add your bank details in Profile so we know where to send the money."}
+            title={w.paidToBank}
+            message={user?.bankAccountNo ? w.bankLine(user.bankName ?? w.bankFallback, user.bankAccountNo) : w.addBankDetails}
             href={user?.bankAccountNo ? undefined : "/user/profile/edit"}
           />
         )}
 
         <Card {...rise(1)} className="animate-np-rise space-y-4">
-          <SelectInput label={deposit ? "Paid via" : "Receive via"} value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} options={METHODS} />
+          <SelectInput label={deposit ? w.paidVia : w.receiveVia} value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} options={methods} />
           {deposit && (
             <>
-              <TextInput label="Payment date" type="date" value={paymentDate} max={toIsoDay(new Date())} onChange={(e) => setPaymentDate(e.target.value)} />
-              <TextInput label="Transaction / reference ID" value={transactionId} onChange={(e) => setTransactionId(e.target.value)} placeholder="e.g. TXN123456" />
+              <TextInput label={t.fields.paymentDate} type="date" value={paymentDate} max={toIsoDay(new Date())} onChange={(e) => setPaymentDate(e.target.value)} />
+              <TextInput label={t.fields.txnId} value={transactionId} onChange={(e) => setTransactionId(e.target.value)} placeholder={t.fields.txnPlaceholder} />
             </>
           )}
-          <TextArea label="Note" value={comments} onChange={(e) => setComments(e.target.value)} placeholder="Optional" />
-          {deposit && <ImagePicker label="Payment proof" value={proof} onChange={setProof} hint="Upload the deposit slip or transfer screenshot." />}
+          <TextArea label={t.fields.note} value={comments} onChange={(e) => setComments(e.target.value)} placeholder={t.common.optional} />
+          {deposit && <ImagePicker label={t.fields.paymentProof} value={proof} onChange={setProof} hint={w.proofHint} />}
         </Card>
       </div>
 
       <StickyFooter>
         <Button type="submit" size="lg" block icon={deposit ? CircleArrowDown : CircleArrowUp} loading={isLoading} disabled={!amount || overLimit}>
-          {deposit ? "Submit deposit" : "Request withdrawal"}
+          {deposit ? w.submitDeposit : w.requestWithdrawal}
         </Button>
       </StickyFooter>
     </form>

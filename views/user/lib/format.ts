@@ -1,8 +1,11 @@
 import type { Money } from "./types";
+import { localizeDigits } from "../i18n/locale";
+import { messages } from "../i18n/messages";
 
-//same helpers as the mobile app, so both clients print numbers and dates alike
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+//same helpers as the mobile app, so both clients print numbers and dates alike.
+//Everything here that returns display text follows the portal language
+//(Bangla digits and month names in bn). toNumber, groupDigits and toIsoDay
+//stay ASCII: they feed arithmetic, the API and form inputs.
 
 export const toNumber = (value: Money | null | undefined): number => {
   const n = Number(value ?? 0);
@@ -20,15 +23,20 @@ export const groupDigits = (value: number): string => {
   return `${negative ? "-" : ""}${last3}${decimals}`;
 };
 
-export const formatMoney = (value: Money | null | undefined): string => `৳${groupDigits(toNumber(value))}`;
+export const formatMoney = (value: Money | null | undefined): string => `৳${localizeDigits(groupDigits(toNumber(value)))}`;
 
-//compact form for tight spaces: ৳1.2L, ৳3.4Cr
+//a plain count or figure in the portal language (no grouping)
+export const formatNumber = (value: number | string): string => localizeDigits(value);
+
+//compact form for tight spaces: ৳1.2L, ৳3.4Cr (৳১.২ লাখ in Bangla)
 export const formatMoneyCompact = (value: Money | null | undefined): string => {
   const n = toNumber(value);
   const abs = Math.abs(n);
-  if (abs >= 1e7) return `৳${(n / 1e7).toFixed(abs >= 1e8 ? 0 : 1)}Cr`;
-  if (abs >= 1e5) return `৳${(n / 1e5).toFixed(abs >= 1e6 ? 0 : 1)}L`;
-  if (abs >= 1e3) return `৳${(n / 1e3).toFixed(abs >= 1e4 ? 0 : 1)}K`;
+  const f = messages().format;
+  const short = (div: number, big: number, unit: string) => `৳${localizeDigits((n / div).toFixed(abs >= big ? 0 : 1))}${unit}`;
+  if (abs >= 1e7) return short(1e7, 1e8, f.crore);
+  if (abs >= 1e5) return short(1e5, 1e6, f.lakh);
+  if (abs >= 1e3) return short(1e3, 1e4, f.thousand);
   return formatMoney(n);
 };
 
@@ -41,7 +49,7 @@ const toDate = (value?: string | Date | null): Date | null => {
 export const formatDate = (value?: string | Date | null): string => {
   const d = toDate(value);
   if (!d) return "—";
-  return `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return localizeDigits(`${String(d.getDate()).padStart(2, "0")} ${messages().format.months[d.getMonth()]} ${d.getFullYear()}`);
 };
 
 export const formatDateTime = (value?: string | Date | null): string => {
@@ -49,7 +57,8 @@ export const formatDateTime = (value?: string | Date | null): string => {
   if (!d) return "—";
   const h = d.getHours();
   const m = String(d.getMinutes()).padStart(2, "0");
-  return `${formatDate(d)}, ${h % 12 || 12}:${m} ${h < 12 ? "AM" : "PM"}`;
+  const f = messages().format;
+  return `${formatDate(d)}, ${localizeDigits(`${h % 12 || 12}:${m}`)} ${h < 12 ? f.am : f.pm}`;
 };
 
 //YYYY-MM-DD in local time - the format the API's z.coerce.date() expects
@@ -69,10 +78,11 @@ export const daysUntil = (value?: string | null): number | null => {
 export const relativeDay = (value?: string | null): string => {
   const days = daysUntil(value);
   if (days === null) return "";
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  if (days === -1) return "Yesterday";
-  return days > 0 ? `In ${days} days` : `${-days} days ago`;
+  const f = messages().format;
+  if (days === 0) return f.today;
+  if (days === 1) return f.tomorrow;
+  if (days === -1) return f.yesterday;
+  return days > 0 ? f.inDays(days) : f.daysAgo(-days);
 };
 
 export const isPast = (value?: string | null): boolean => {
@@ -82,9 +92,10 @@ export const isPast = (value?: string | null): boolean => {
 
 export const greeting = (): string => {
   const h = new Date().getHours();
-  if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
-  return "Good evening";
+  const f = messages().format;
+  if (h < 12) return f.morning;
+  if (h < 17) return f.afternoon;
+  return f.evening;
 };
 
 export const initials = (name?: string | null): string =>

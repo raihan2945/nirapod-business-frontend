@@ -8,6 +8,7 @@ import type { InvestmentReturn } from "../lib/types";
 import { ReturnItem } from "../components/finance";
 import { Card, EmptyState, ErrorState, ListSkeleton, LoadMore, Segmented } from "../ui/primitives";
 import { ScreenHeader } from "../shell/ScreenHeader";
+import { useI18n } from "../i18n/I18nProvider";
 
 type View = "upcoming" | "all" | "paid";
 
@@ -18,13 +19,14 @@ const QUERY: Record<View, Record<string, unknown>> = {
   paid: { allDates: true, status: "PAID", sortBy: "date", sort: "desc" },
 };
 
-const EMPTY: Record<View, { title: string; message: string }> = {
-  upcoming: { title: "Nothing due this week", message: "Check the All tab for later payout dates." },
-  all: { title: "No returns scheduled", message: "Returns are scheduled when an investment is approved." },
-  paid: { title: "No payouts received yet", message: "Returns are scheduled when an investment is approved." },
-};
-
 export default function ReturnsScreen() {
+  const { t } = useI18n();
+  const r = t.returns;
+  const empty: Record<View, { title: string; message: string }> = {
+    upcoming: { title: r.emptyUpcoming, message: r.emptyUpcomingMsg },
+    all: { title: r.emptyAll, message: r.emptyMsg },
+    paid: { title: r.emptyPaid, message: r.emptyMsg },
+  };
   const [view, setView] = useState<View>("upcoming");
   const page = usePageSize();
   const { reset } = page;
@@ -36,14 +38,14 @@ export default function ReturnsScreen() {
 
   return (
     <>
-      <ScreenHeader title="Return schedule" subtitle="Payouts from your investments" back="/user/portfolio" />
+      <ScreenHeader title={r.title} subtitle={r.subtitle} back="/user/portfolio" />
 
       <Segmented
         className="mb-4 max-w-md"
         items={[
-          { label: "Next 7 days", value: "upcoming" },
-          { label: "All", value: "all" },
-          { label: "Received", value: "paid" },
+          { label: r.upcoming, value: "upcoming" },
+          { label: r.all, value: "all" },
+          { label: r.paid, value: "paid" },
         ]}
         value={view}
         onChange={setView}
@@ -63,7 +65,7 @@ export default function ReturnsScreen() {
           <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onMore={page.more} />
         </>
       ) : (
-        <EmptyState icon={CalendarX} {...EMPTY[view]} />
+        <EmptyState icon={CalendarX} {...empty[view]} />
       )}
     </>
   );

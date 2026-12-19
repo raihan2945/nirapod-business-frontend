@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "../i18n/I18nProvider";
 
 const control =
   "w-full rounded-2xl border border-np-border bg-white px-4 text-[15px] text-np-text outline-none transition-colors placeholder:text-np-subtle focus:border-np-primary focus:ring-4 focus:ring-np-primary/15 disabled:bg-np-surface-muted";
@@ -93,6 +94,7 @@ interface ImagePickerProps {
 
 export function ImagePicker({ label, value, onChange, hint, existingUrl, shape = "card" }: ImagePickerProps) {
   const [preview, setPreview] = useState<string>();
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!value) {
@@ -140,11 +142,11 @@ export function ImagePicker({ label, value, onChange, hint, existingUrl, shape =
         shown ? (
           <div className="relative h-44 overflow-hidden rounded-2xl border border-np-border bg-np-surface-muted">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={shown} alt="Selected file" className="size-full object-cover" />
+            <img src={shown} alt={t.common.selectedFile} className="size-full object-cover" />
             {value && <button
               type="button"
               onClick={() => onChange(null)}
-              aria-label="Remove image"
+              aria-label={t.common.removeImage}
               className="absolute right-2 top-2 flex size-8 cursor-pointer items-center justify-center rounded-full bg-np-deeper/70 text-white"
             >
               <X className="size-4" />
@@ -154,7 +156,7 @@ export function ImagePicker({ label, value, onChange, hint, existingUrl, shape =
           <label className="flex h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-np-border bg-np-surface-muted/60 text-np-muted transition-colors hover:border-np-primary/50 hover:text-np-primary-dark">
             {input}
             <ImagePlus className="size-6" />
-            <span className="text-[13px] font-semibold">Choose an image</span>
+            <span className="text-[13px] font-semibold">{t.common.chooseImage}</span>
           </label>
         )
       }

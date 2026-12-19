@@ -5,13 +5,15 @@ import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, BriefcaseBusiness, ChevronRight, CircleX, Eye, EyeOff, Sparkles, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCancelWalletTransactionMutation } from "@/state/features/wallet/walletTransactionApi";
-import { daysUntil, formatDate, formatDateTime, formatMoney, relativeDay } from "../lib/format";
+import { daysUntil, formatDate, formatDateTime, formatMoney, formatNumber, relativeDay } from "../lib/format";
 import { errorMessage } from "../lib/hooks";
 import { mediaUrl } from "../lib/project";
-import { statusLabel, toneClasses, type Tone } from "../lib/status";
+import { methodLabel, statusLabel, toneClasses, type Tone } from "../lib/status";
 import type { Investment, InvestmentReturn, WalletTransaction } from "../lib/types";
 import { Button, InfoRow, Skeleton, StatusBadge } from "../ui/primitives";
 import { Sheet, useToast } from "../ui/overlay";
+import { useI18n } from "../i18n/I18nProvider";
+import type { Messages } from "../i18n/messages";
 
 /* ------------------------------ Quick action ----------------------------- */
 
@@ -58,6 +60,7 @@ export function BalanceCard({
   //total possible profit on current investments, from each project's Expected ROI
   possibleProfit?: number;
 }) {
+  const { t } = useI18n();
   const [hidden, setHidden] = useState(false);
   const show = (v: number) => (hidden ? MASK : formatMoney(v));
 
@@ -68,11 +71,11 @@ export function BalanceCard({
       <span aria-hidden className="pointer-events-none absolute -bottom-24 right-10 size-36 rounded-full border-[28px] border-white/[0.06]" />
 
       <div className="relative flex items-center justify-between">
-        <span className="text-[13px] font-medium text-white/75">Total balance</span>
+        <span className="text-[13px] font-medium text-white/75">{t.balance.total}</span>
         <button
           type="button"
           onClick={() => setHidden((h) => !h)}
-          aria-label={hidden ? "Show balance" : "Hide balance"}
+          aria-label={hidden ? t.balance.show : t.balance.hide}
           className="-m-2 cursor-pointer rounded-full p-2 text-white/80 hover:bg-white/10"
         >
           {hidden ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
@@ -89,10 +92,10 @@ export function BalanceCard({
 
       <div className="relative mt-4 flex rounded-2xl bg-white/10 p-3">
         {[
-          { icon: Wallet, label: "READY INVESTMENT", value: wallet },
-          { icon: TrendingUp, label: "INVESTED", value: invested },
+          { key: "ready", icon: Wallet, label: t.balance.ready, value: wallet },
+          { key: "invested", icon: TrendingUp, label: t.balance.invested, value: invested },
         ].map((s, i) => (
-          <div key={s.label} className={cn("min-w-0 flex-1", i > 0 && "ml-3 border-l border-white/15 pl-3")}>
+          <div key={s.key} className={cn("min-w-0 flex-1", i > 0 && "ml-3 border-l border-white/15 pl-3")}>
             <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-white/70">
               <s.icon className="size-3.5" />
               {s.label}
@@ -103,13 +106,10 @@ export function BalanceCard({
       </div>
 
       {possibleProfit != null && (
-        <div
-          className="relative mt-2 flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-3 py-2.5"
-          title="Based on each project's Expected ROI"
-        >
+        <div className="relative mt-2 flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-3 py-2.5" title={t.balance.basedOnRoi}>
           <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold tracking-wide text-white/70">
             <Sparkles className="size-3.5 shrink-0" />
-            <span className="truncate">POSSIBLE PROFIT</span>
+            <span className="truncate">{t.balance.possibleProfit}</span>
           </span>
           <span className="shrink-0 text-[15px] font-bold">{loading ? "—" : show(possibleProfit)}</span>
         </div>
@@ -134,6 +134,7 @@ interface AnnualReturnCardProps {
 //what the user's approved investments should pay out this calendar year,
 //projected from each project's Expected ROI, with progress received so far
 export function AnnualReturnCard({ year, expected, received, payouts, loading, href }: AnnualReturnCardProps) {
+  const { t } = useI18n();
   const remaining = Math.max(0, expected - received);
   const progress = expected > 0 ? Math.round((received / expected) * 100) : 0;
 
@@ -141,7 +142,7 @@ export function AnnualReturnCard({ year, expected, received, payouts, loading, h
     <>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-np-muted">Expected returns in {year}</p>
+          <p className="text-[13px] font-medium text-np-muted">{t.annual.expectedIn(year)}</p>
           {loading ? (
             <Skeleton className="mt-1.5 h-8 w-40" />
           ) : (
@@ -162,15 +163,13 @@ export function AnnualReturnCard({ year, expected, received, payouts, loading, h
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px]">
         <span className="text-np-muted">
-          <span className="font-semibold text-np-text">{loading ? "—" : formatMoney(received)}</span> received
+          {t.annual.received(<span className="font-semibold text-np-text">{loading ? "—" : formatMoney(received)}</span>)}
         </span>
         <span className="text-np-muted">
-          <span className="font-semibold text-np-text">{loading ? "—" : formatMoney(remaining)}</span> to come
+          {t.annual.toCome(<span className="font-semibold text-np-text">{loading ? "—" : formatMoney(remaining)}</span>)}
         </span>
       </div>
-      <p className="mt-2 text-xs text-np-muted">
-        {payouts} payout{payouts === 1 ? "" : "s"} scheduled this year · based on each project&apos;s Expected ROI
-      </p>
+      <p className="mt-2 text-xs text-np-muted">{t.annual.footer(payouts)}</p>
     </>
   );
 
@@ -198,6 +197,8 @@ interface StatTileProps {
 
 export function StatTile({ icon: Icon, label, value, tone = "success", href, onClick, highlight }: StatTileProps) {
   const c = toneClasses[tone];
+  //bare counts arrive as numbers - print them in the portal's digits
+  const shown = typeof value === "number" ? formatNumber(value) : value;
   const body = (
     <>
       <div className="mb-2 flex items-start justify-between">
@@ -206,7 +207,7 @@ export function StatTile({ icon: Icon, label, value, tone = "success", href, onC
         </span>
         {highlight && <span className={cn("size-2 animate-pulse rounded-full", c.dot)} />}
       </div>
-      <p className="truncate text-xl font-bold text-np-text">{value}</p>
+      <p className="truncate text-xl font-bold text-np-text">{shown}</p>
       <p className="mt-0.5 line-clamp-2 text-[13px] text-np-muted">{label}</p>
     </>
   );
@@ -230,6 +231,7 @@ export function StatTile({ icon: Icon, label, value, tone = "success", href, onC
 /* ----------------------------- Investment card --------------------------- */
 
 export function InvestmentCard({ investment }: { investment: Investment }) {
+  const { t } = useI18n();
   const qty = investment.qty ?? 1;
   return (
     <Link
@@ -241,12 +243,11 @@ export function InvestmentCard({ investment }: { investment: Investment }) {
       </span>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-[15px] font-semibold text-np-text">{investment.Project?.title ?? "Project investment"}</p>
+          <p className="truncate text-[15px] font-semibold text-np-text">{investment.Project?.title ?? t.investmentCard.fallbackTitle}</p>
           <p className="max-w-[55%] shrink-0 truncate text-[15px] font-semibold text-np-text">{formatMoney(investment.amount)}</p>
         </div>
         <p className="truncate text-[13px] text-np-subtle">
-          #{investment.serial} · {qty} share{qty === 1 ? "" : "s"} · {investment.paymentMethod === "WALLET" ? "Wallet" : investment.paymentMethod} ·{" "}
-          {formatDate(investment.createdAt)}
+          {t.common.serial(investment.serial)} · {t.common.shares(qty)} · {methodLabel(investment.paymentMethod)} · {formatDate(investment.createdAt)}
         </p>
         <StatusBadge status={investment.status} className="mt-1" />
       </div>
@@ -256,14 +257,19 @@ export function InvestmentCard({ investment }: { investment: Investment }) {
 
 /* ------------------------------- Return item ----------------------------- */
 
-const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-
 //one scheduled payout: a calendar tile, what it's for, and how much
 export function ReturnItem({ item, index, compact, link = true }: { item: InvestmentReturn; index?: number; compact?: boolean; link?: boolean }) {
+  const { t } = useI18n();
   const d = new Date(item.date);
   const days = daysUntil(item.date);
   const overdue = item.status === "PENDING" && days !== null && days < 0;
   const soon = item.status === "PENDING" && days !== null && days >= 0 && days <= 7;
+
+  const title = compact
+    ? index != null
+      ? t.returnItem.payout(index + 1)
+      : t.returnItem.fallbackTitle
+    : item.ProjectInvestment?.Project?.title ?? t.returnItem.fallbackTitle;
 
   const body = (
     <>
@@ -273,15 +279,17 @@ export function ReturnItem({ item, index, compact, link = true }: { item: Invest
           item.status === "PAID" ? "bg-np-surface-muted" : overdue ? "bg-np-danger-soft" : "bg-np-primary-soft",
         )}
       >
-        <span className={cn("text-[11px] font-semibold tracking-wide", overdue ? "text-np-danger" : "text-np-primary-dark")}>{MONTHS[d.getUTCMonth()]}</span>
-        <span className={cn("text-xl font-bold leading-6", overdue ? "text-np-danger" : "text-np-text")}>{d.getUTCDate()}</span>
+        <span className={cn("text-[11px] font-semibold tracking-wide", overdue ? "text-np-danger" : "text-np-primary-dark")}>{t.format.monthsTile[d.getUTCMonth()]}</span>
+        <span className={cn("text-xl font-bold leading-6", overdue ? "text-np-danger" : "text-np-text")}>{formatNumber(d.getUTCDate())}</span>
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold text-np-text">
-          {compact ? `Payout ${index != null ? index + 1 : ""}`.trim() : item.ProjectInvestment?.Project?.title ?? "Investment return"}
-        </p>
+        <p className="truncate text-[15px] font-semibold text-np-text">{title}</p>
         <p className={cn("mt-0.5 text-[13px]", overdue ? "text-np-danger" : soon ? "text-np-warning" : "text-np-subtle")}>
-          {item.status === "PENDING" ? (overdue ? `Overdue · ${relativeDay(item.date)}` : relativeDay(item.date)) : `${item.qty ?? 1} share(s)`}
+          {item.status === "PENDING"
+            ? overdue
+              ? t.returnItem.overdue(relativeDay(item.date))
+              : relativeDay(item.date)
+            : t.common.shares(item.qty ?? 1)}
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -304,17 +312,18 @@ export function ReturnItem({ item, index, compact, link = true }: { item: Invest
 /* ---------------------------- Wallet transaction ------------------------- */
 
 //explains where money came from / went, including investment-driven entries
-const describe = (t: WalletTransaction): string => {
-  const project = t.ProjectInvestment?.Project?.title;
-  if (t.type === "DEPOSIT") {
-    if (t.investmentId) return project ? `Payout · ${project}` : "Investment payout";
-    return "Added money";
+const describe = (t: Messages, tx: WalletTransaction): string => {
+  const project = tx.ProjectInvestment?.Project?.title;
+  if (tx.type === "DEPOSIT") {
+    if (tx.investmentId) return project ? t.tx.payoutFrom(project) : t.tx.investmentPayout;
+    return t.tx.addedMoney;
   }
-  if (t.investmentId) return project ? `Invested · ${project}` : "Investment";
-  return "Withdrawal";
+  if (tx.investmentId) return project ? t.tx.investedIn(project) : t.tx.investment;
+  return t.tx.withdrawal;
 };
 
 export function TransactionItem({ item, onSelect }: { item: WalletTransaction; onSelect: (t: WalletTransaction) => void }) {
+  const { t } = useI18n();
   const incoming = item.type === "DEPOSIT";
   const settled = item.status === "APPROVED";
   return (
@@ -327,9 +336,9 @@ export function TransactionItem({ item, onSelect }: { item: WalletTransaction; o
         {incoming ? <ArrowDown className="size-[18px]" /> : <ArrowUp className="size-[18px]" />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold text-np-text">{describe(item)}</p>
+        <p className="truncate text-[15px] font-semibold text-np-text">{describe(t, item)}</p>
         <p className="mt-0.5 truncate text-[13px] text-np-subtle">
-          {item.paymentMethod} · {formatDateTime(item.createdAt)}
+          {methodLabel(item.paymentMethod)} · {formatDateTime(item.createdAt)}
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -344,14 +353,15 @@ export function TransactionItem({ item, onSelect }: { item: WalletTransaction; o
   );
 }
 
-export function TransactionSheet({ transaction: t, onClose }: { transaction: WalletTransaction | null; onClose: () => void }) {
-  const proof = mediaUrl(t?.proof1);
+export function TransactionSheet({ transaction: tx, onClose }: { transaction: WalletTransaction | null; onClose: () => void }) {
+  const { t } = useI18n();
+  const proof = mediaUrl(tx?.proof1);
   const toast = useToast();
   const [cancel, { isLoading: cancelling }] = useCancelWalletTransactionMutation();
   const [confirming, setConfirming] = useState(false);
 
   //only a withdrawal nobody has acted on yet can be taken back
-  const cancellable = t?.type === "WITHDRAWAL" && t.status === "PENDING";
+  const cancellable = tx?.type === "WITHDRAWAL" && tx.status === "PENDING";
 
   const close = () => {
     setConfirming(false);
@@ -359,59 +369,57 @@ export function TransactionSheet({ transaction: t, onClose }: { transaction: Wal
   };
 
   const doCancel = async () => {
-    if (!t) return;
-    const res = await cancel(t.id);
+    if (!tx) return;
+    const res = await cancel(tx.id);
     if ("error" in res) {
-      toast.error("Couldn't cancel", errorMessage(res.error));
+      toast.error(t.tx.cancelFailed, errorMessage(res.error));
       setConfirming(false);
       return;
     }
-    toast.success("Withdrawal cancelled", `${formatMoney(t.amount)} is available in your wallet again.`);
+    toast.success(t.tx.cancelled, t.tx.availableAgain(formatMoney(tx.amount)));
     close();
   };
 
   const footer = !cancellable ? undefined : confirming ? (
     <>
       <Button variant="outline" block onClick={() => setConfirming(false)} disabled={cancelling}>
-        Keep it
+        {t.tx.keep}
       </Button>
       <Button variant="danger" block icon={CircleX} loading={cancelling} onClick={doCancel}>
-        Yes, cancel
+        {t.tx.yesCancel}
       </Button>
     </>
   ) : (
     <Button variant="danger" block icon={CircleX} onClick={() => setConfirming(true)}>
-      Cancel withdrawal
+      {t.tx.cancelWithdrawal}
     </Button>
   );
 
   return (
-    <Sheet open={!!t} onClose={() => !cancelling && close()} title={t ? `${statusLabel(t.type)} #${t.serial}` : ""} footer={footer}>
-      {t && (
+    <Sheet open={!!tx} onClose={() => !cancelling && close()} title={tx ? `${statusLabel(tx.type)} ${t.common.serial(tx.serial)}` : ""} footer={footer}>
+      {tx && (
         <div>
           <div className="flex flex-col items-center gap-2 pb-4 pt-2">
-            <p className={cn("text-[30px] font-extrabold tracking-tight", t.type === "DEPOSIT" ? "text-np-success" : "text-np-text")}>
-              {t.type === "DEPOSIT" ? "+" : "−"}
-              {formatMoney(t.amount)}
+            <p className={cn("text-[30px] font-extrabold tracking-tight", tx.type === "DEPOSIT" ? "text-np-success" : "text-np-text")}>
+              {tx.type === "DEPOSIT" ? "+" : "−"}
+              {formatMoney(tx.amount)}
             </p>
-            <StatusBadge status={t.status} />
+            <StatusBadge status={tx.status} />
           </div>
-          {!!t.ProjectInvestment?.Project && <InfoRow label="Project" value={t.ProjectInvestment.Project.title} />}
-          <InfoRow label="Method" value={t.paymentMethod} />
-          <InfoRow label="Payment date" value={t.paymentDate ? formatDate(t.paymentDate) : undefined} />
-          <InfoRow label="Reference" value={t.transactionId ?? undefined} />
-          <InfoRow label="Requested" value={formatDateTime(t.createdAt)} last={!t.comments} />
-          {!!t.comments && <InfoRow label="Note" value={t.comments} last />}
+          {!!tx.ProjectInvestment?.Project && <InfoRow label={t.fields.project} value={tx.ProjectInvestment.Project.title} />}
+          <InfoRow label={t.fields.method} value={methodLabel(tx.paymentMethod)} />
+          <InfoRow label={t.fields.paymentDate} value={tx.paymentDate ? formatDate(tx.paymentDate) : undefined} />
+          <InfoRow label={t.fields.reference} value={tx.transactionId ?? undefined} />
+          <InfoRow label={t.fields.requested} value={formatDateTime(tx.createdAt)} last={!tx.comments} />
+          {!!tx.comments && <InfoRow label={t.fields.note} value={tx.comments} last />}
           {proof && (
             <a href={proof} target="_blank" rel="noreferrer" className="mt-3 block overflow-hidden rounded-2xl bg-np-surface-muted">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={proof} alt="Payment proof" className="h-52 w-full object-cover" />
+              <img src={proof} alt={t.fields.paymentProof} className="h-52 w-full object-cover" />
             </a>
           )}
           {cancellable && confirming && (
-            <p className="mt-4 text-[14px] leading-6 text-np-muted">
-              Cancel this request for <b className="text-np-text">{formatMoney(t.amount)}</b>? Nothing has left your wallet yet, so the full amount becomes available again right away.
-            </p>
+            <p className="mt-4 text-[14px] leading-6 text-np-muted">{t.tx.confirmCancel(<b className="text-np-text">{formatMoney(tx.amount)}</b>)}</p>
           )}
         </div>
       )}

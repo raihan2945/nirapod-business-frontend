@@ -4,12 +4,13 @@ import { useMemo, useState } from "react";
 import { Banknote, Building2, ChevronDown, Clock, Lock, TrendingUp, Zap, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetSingleProjectByIdQuery } from "@/state/features/projects/projectsApi";
-import { formatDate, formatMoney, isPast } from "../lib/format";
+import { formatDate, formatMoney, formatNumber, isPast } from "../lib/format";
 import { errorMessage } from "../lib/hooks";
 import { htmlToText, investBlockReason, markupLabel, mediaUrl, parseSections, roiLabel } from "../lib/project";
 import type { Project, ProjectSection } from "../lib/types";
 import { Button, Card, ErrorState, InfoRow, Notice, Spinner, StatusBadge, rise } from "../ui/primitives";
 import { ScreenHeader, StickyFooter } from "../shell/ScreenHeader";
+import { useI18n } from "../i18n/I18nProvider";
 
 function Highlight({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
@@ -22,6 +23,7 @@ function Highlight({ icon: Icon, label, value }: { icon: LucideIcon; label: stri
 }
 
 function Accordion({ items }: { items: ProjectSection[] }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState<number | null>(0);
   return (
     <div className="divide-y divide-np-border">
@@ -33,7 +35,7 @@ function Accordion({ items }: { items: ProjectSection[] }) {
             onClick={() => setOpen(open === i ? null : i)}
             className="flex w-full cursor-pointer items-center justify-between gap-3 py-3 text-left text-[15px] font-semibold"
           >
-            {item.title || `Point ${i + 1}`}
+            {item.title || t.projectDetail.point(i + 1)}
             <ChevronDown className={cn("size-[18px] shrink-0 text-np-subtle transition-transform", open === i && "rotate-180")} />
           </button>
           {open === i && !!item.description && (
@@ -46,27 +48,30 @@ function Accordion({ items }: { items: ProjectSection[] }) {
 }
 
 export default function ProjectDetailScreen({ id }: { id: string }) {
+  const { t } = useI18n();
   const { data, isLoading, isError, error, refetch } = useGetSingleProjectByIdQuery(id);
   const project = (data as { data?: Project } | undefined)?.data;
+  const p = t.projectDetail;
 
+  //section headings translate; their content is whatever the admin wrote
   const sections = useMemo(
     () =>
       project
         ? [
-            { title: "Roles of Nirapad Business", items: parseSections(project.roles) },
-            { title: "The Business", items: parseSections(project.theBusiness) },
-            { title: "The Contract", items: parseSections(project.theContract) },
-            { title: "Shariah Compliance", items: parseSections(project.shariahCompliance) },
-            { title: "Potential Risks", items: parseSections(project.potentialRisks) },
+            { key: "roles", title: p.roles, items: parseSections(project.roles) },
+            { key: "business", title: p.business, items: parseSections(project.theBusiness) },
+            { key: "contract", title: p.contract, items: parseSections(project.theContract) },
+            { key: "shariah", title: p.shariah, items: parseSections(project.shariahCompliance) },
+            { key: "risks", title: p.risks, items: parseSections(project.potentialRisks) },
           ].filter((s) => s.items.length > 0)
         : [],
-    [project],
+    [project, p],
   );
 
   if (isLoading) {
     return (
       <>
-        <ScreenHeader title="Project" back="/user/projects" />
+        <ScreenHeader title={p.title} back="/user/projects" />
         <Spinner />
       </>
     );
@@ -74,8 +79,8 @@ export default function ProjectDetailScreen({ id }: { id: string }) {
   if (isError || !project) {
     return (
       <>
-        <ScreenHeader title="Project" back="/user/projects" />
-        <ErrorState message={errorMessage(error, "Project not found")} onRetry={refetch} />
+        <ScreenHeader title={p.title} back="/user/projects" />
+        <ErrorState message={errorMessage(error, t.project.notFound)} onRetry={refetch} />
       </>
     );
   }
@@ -109,13 +114,13 @@ export default function ProjectDetailScreen({ id }: { id: string }) {
           </div>
 
           <div {...rise(1)} className="grid animate-np-rise grid-cols-3 gap-3">
-            <Highlight icon={Banknote} label="Per share" value={formatMoney(project.minInvestment)} />
-            <Highlight icon={TrendingUp} label="Expected ROI" value={roiLabel(project)} />
-            <Highlight icon={Clock} label="Duration" value={`${project.projectDuration || 0} mo`} />
+            <Highlight icon={Banknote} label={p.perShare} value={formatMoney(project.minInvestment)} />
+            <Highlight icon={TrendingUp} label={p.expectedRoi} value={roiLabel(project)} />
+            <Highlight icon={Clock} label={p.duration} value={t.common.monthsShort(project.projectDuration || 0)} />
           </div>
 
           {sections.map((section) => (
-            <Card key={section.title}>
+            <Card key={section.key}>
               <h3 className="mb-1 text-[17px] font-bold">{section.title}</h3>
               <Accordion items={section.items} />
             </Card>
@@ -125,15 +130,15 @@ export default function ProjectDetailScreen({ id }: { id: string }) {
         {/* terms + invest - a sticky side panel on desktop */}
         <div className="space-y-4 lg:sticky lg:top-24">
           <Card {...rise(3)} className="animate-np-rise">
-            <h3 className="mb-1 text-[17px] font-bold">Key terms</h3>
-            <InfoRow label="Investment goal" value={formatMoney(project.investmentGoal)} />
-            <InfoRow label="Minimum investment" value={formatMoney(project.minInvestment)} />
+            <h3 className="mb-1 text-[17px] font-bold">{p.keyTerms}</h3>
+            <InfoRow label={p.goal} value={formatMoney(project.investmentGoal)} />
+            <InfoRow label={p.minInvestment} value={formatMoney(project.minInvestment)} />
             <InfoRow label={markup.label} value={markup.value} />
-            <InfoRow label="Expected annualized ROI" value={roiLabel(project)} />
-            <InfoRow label="Number of repayments" value={String(project.repayment || 0)} />
-            <InfoRow label="Project duration" value={`${project.projectDuration || 0} months`} />
+            <InfoRow label={p.annualRoi} value={roiLabel(project)} />
+            <InfoRow label={p.repayments} value={formatNumber(project.repayment || 0)} />
+            <InfoRow label={p.projectDuration} value={t.common.months(project.projectDuration || 0)} />
             <InfoRow
-              label="Closing date"
+              label={p.closingDate}
               last
               value={<span className={project.closedDate && isPast(project.closedDate) ? "text-np-danger" : undefined}>{formatDate(project.closedDate)}</span>}
             />
@@ -143,7 +148,7 @@ export default function ProjectDetailScreen({ id }: { id: string }) {
             <Card>
               <div className="flex items-center gap-2">
                 <Building2 className="size-[18px] text-np-primary-dark" />
-                <h3 className="text-[17px] font-bold">Payment details</h3>
+                <h3 className="text-[17px] font-bold">{p.paymentDetails}</h3>
               </div>
               <p className="mt-2 whitespace-pre-line text-sm leading-6 text-np-muted">{bankInfo}</p>
             </Card>
@@ -155,11 +160,11 @@ export default function ProjectDetailScreen({ id }: { id: string }) {
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[13px] text-np-muted">From</p>
+                  <p className="text-[13px] text-np-muted">{p.from}</p>
                   <p className="truncate text-xl font-bold">{formatMoney(project.minInvestment)}</p>
                 </div>
                 <Button href={`/user/invest?projectId=${project.id}`} icon={Zap} size="lg">
-                  Invest now
+                  {p.investNow}
                 </Button>
               </div>
             )}

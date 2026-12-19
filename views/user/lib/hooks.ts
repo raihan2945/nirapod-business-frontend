@@ -6,6 +6,7 @@ import type { RootState } from "@/state/store";
 import { useGetUserByIdQuery, useGetUserCountsByIdQuery } from "@/state/features/user/userApi";
 import { generateQueryArray } from "@/utils/query";
 import type { ListResponse, User, UserCounts } from "./types";
+import { messages } from "../i18n/messages";
 
 export const PAGE_SIZE = 10;
 
@@ -64,9 +65,12 @@ export function listOf<T>(q: ListQuery, size: number) {
 }
 
 //pull a readable message out of an RTK Query error
-export const errorMessage = (err: unknown, fallback = "Something went wrong"): string => {
+//(server messages arrive in English - only the client-side fallbacks translate)
+export const errorMessage = (err: unknown, fallback?: string): string => {
+  const m = messages().common;
+  const fb = fallback ?? m.somethingWrongShort;
   const e = err as { status?: unknown; data?: { message?: string; errors?: { message?: string }[] } } | undefined;
-  if (!e) return fallback;
-  if (e.status === "FETCH_ERROR") return "Can't reach the server. Check your connection.";
-  return e.data?.errors?.[0]?.message || e.data?.message || fallback;
+  if (!e) return fb;
+  if (e.status === "FETCH_ERROR") return m.noConnection;
+  return e.data?.errors?.[0]?.message || e.data?.message || fb;
 };

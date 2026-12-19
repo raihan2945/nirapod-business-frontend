@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { initials } from "../lib/format";
 import { mediaUrl } from "../lib/project";
 import { statusLabel, statusTone, toneClasses, type Tone } from "../lib/status";
+import { useI18n } from "../i18n/I18nProvider";
 
 //staggered entrance, same rhythm as the app's FadeInDown.delay(60 * i)
 export const rise = (i = 0): { className: string; style: CSSProperties } => ({
@@ -121,6 +122,8 @@ export function Badge({ label, tone = "neutral", className }: { label: string; t
 
 //badge for any backend status enum
 export function StatusBadge({ status, className }: { status?: string | null; className?: string }) {
+  //subscribes so the label follows a language switch even under a memoized parent
+  useI18n();
   return <Badge label={statusLabel(status)} tone={statusTone(status)} className={className} />;
 }
 
@@ -297,17 +300,18 @@ export function Avatar({ name, photo, size = 44, ring }: { name?: string | null;
 /* ---------------------------------- Stepper ------------------------------ */
 
 export function Stepper({ value, onChange, min = 1, max = 9999 }: { value: number; onChange: (v: number) => void; min?: number; max?: number }) {
+  const { t } = useI18n();
   const btn =
     "flex size-10 cursor-pointer items-center justify-center rounded-xl bg-np-primary-soft text-np-primary-dark transition-colors hover:bg-[#d6efdf] disabled:cursor-not-allowed disabled:opacity-40";
   return (
     <div className="flex items-center gap-2">
-      <button type="button" className={btn} onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label="Fewer shares">
+      <button type="button" className={btn} onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={t.common.fewerShares}>
         <Minus className="size-4" />
       </button>
       <input
         type="number"
         inputMode="numeric"
-        aria-label="Number of shares"
+        aria-label={t.common.numberOfShares}
         value={value}
         min={min}
         max={max}
@@ -317,7 +321,7 @@ export function Stepper({ value, onChange, min = 1, max = 9999 }: { value: numbe
         }}
         className="h-10 w-16 rounded-xl border border-np-border bg-white text-center text-lg font-bold text-np-text outline-none focus:border-np-primary [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
       />
-      <button type="button" className={btn} onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label="More shares">
+      <button type="button" className={btn} onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={t.common.moreShares}>
         <Plus className="size-4" />
       </button>
     </div>
@@ -326,13 +330,14 @@ export function Stepper({ value, onChange, min = 1, max = 9999 }: { value: numbe
 
 /* ------------------------------ Section header --------------------------- */
 
-export function SectionHeader({ title, href, action = "See all" }: { title: string; href?: string; action?: string }) {
+export function SectionHeader({ title, href, action }: { title: string; href?: string; action?: string }) {
+  const { t } = useI18n();
   return (
     <div className="mb-3 mt-7 flex items-center justify-between">
       <h2 className="text-[17px] font-bold text-np-text">{title}</h2>
       {href && (
         <Link href={href} className="text-[13px] font-semibold text-np-primary-dark hover:underline">
-          {action}
+          {action ?? t.common.seeAll}
         </Link>
       )}
     </div>
@@ -391,24 +396,26 @@ export function EmptyState({ icon: Icon = Inbox, title, message, actionLabel, ac
 }
 
 export function ErrorState({ message, onRetry, compact }: { message?: string; onRetry?: () => void; compact?: boolean }) {
+  const { t } = useI18n();
   return (
     <EmptyState
       compact={compact}
       icon={CloudOff}
-      title="Couldn't load this"
-      message={message || "Something went wrong."}
-      actionLabel={onRetry ? "Try again" : undefined}
+      title={t.common.loadFailed}
+      message={message || t.common.somethingWrong}
+      actionLabel={onRetry ? t.common.tryAgain : undefined}
       onAction={onRetry}
     />
   );
 }
 
 export function LoadMore({ hasMore, loading, onMore }: { hasMore: boolean; loading: boolean; onMore: () => void }) {
+  const { t } = useI18n();
   if (!hasMore) return null;
   return (
     <div className="flex justify-center pt-4">
       <Button variant="outline" size="sm" loading={loading} onClick={onMore}>
-        Load more
+        {t.common.loadMore}
       </Button>
     </div>
   );

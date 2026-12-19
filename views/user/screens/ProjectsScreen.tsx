@@ -8,16 +8,17 @@ import type { Project, ProjectStatus } from "../lib/types";
 import { ProjectCard } from "../components/ProjectCard";
 import { EmptyState, ErrorState, FilterChips, LoadMore, Skeleton, rise } from "../ui/primitives";
 import { PageTitle } from "../shell/ScreenHeader";
+import { useI18n } from "../i18n/I18nProvider";
 
 type Filter = ProjectStatus | "ALL";
 
-const FILTERS: { label: string; value: Filter }[] = [
-  { label: "Open", value: "ACTIVE" },
-  { label: "Closed", value: "CLOSED" },
-  { label: "All", value: "ALL" },
-];
-
 export default function ProjectsScreen() {
+  const { t } = useI18n();
+  const filters: { label: string; value: Filter }[] = [
+    { label: t.projects.open, value: "ACTIVE" },
+    { label: t.projects.closed, value: "CLOSED" },
+    { label: t.projects.all, value: "ALL" },
+  ];
   const [filter, setFilter] = useState<Filter>("ACTIVE");
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -36,7 +37,7 @@ export default function ProjectsScreen() {
 
   return (
     <div>
-      <PageTitle title="Projects" subtitle="Shariah-compliant businesses looking for capital" />
+      <PageTitle title={t.projects.title} subtitle={t.projects.subtitle} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative flex-1">
@@ -45,12 +46,12 @@ export default function ProjectsScreen() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search projects"
-            aria-label="Search projects"
+            placeholder={t.projects.search}
+            aria-label={t.projects.search}
             className="h-12 w-full rounded-2xl border border-np-border bg-white pl-11 pr-4 text-[15px] outline-none transition-colors placeholder:text-np-subtle focus:border-np-primary focus:ring-4 focus:ring-np-primary/15"
           />
         </label>
-        <FilterChips items={FILTERS} value={filter} onChange={setFilter} />
+        <FilterChips items={filters} value={filter} onChange={setFilter} />
       </div>
 
       <div className="mt-5">
@@ -76,8 +77,8 @@ export default function ProjectsScreen() {
         ) : (
           <EmptyState
             icon={BriefcaseBusiness}
-            title={debounced ? "No matching projects" : "No projects here yet"}
-            message={debounced ? "Try a different name." : "New opportunities are added regularly - check back soon."}
+            title={debounced ? t.projects.noMatch : t.projects.none}
+            message={debounced ? t.projects.noMatchMsg : t.projects.noneMsg}
           />
         )}
       </div>

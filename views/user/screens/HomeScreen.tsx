@@ -23,12 +23,14 @@ import { AnnualReturnCard, BalanceCard, QuickAction, ReturnItem, StatTile } from
 import { ProjectMiniCard } from "../components/ProjectCard";
 import { cn } from "@/lib/utils";
 import { Avatar, Button, Card, EmptyState, Notice, SectionHeader, Skeleton, rise } from "../ui/primitives";
+import { LanguageToggleButton, useI18n } from "../i18n/I18nProvider";
 
 //desktop shows the open projects as two full grid rows (2 columns on xl,
 //where the column is narrower, 3 elsewhere); phones keep the whole carousel
 const desktopVisibility = (i: number) => (i >= 6 ? "lg:hidden" : i >= 4 ? "xl:hidden 2xl:block" : undefined);
 
 export default function HomeScreen() {
+  const { t } = useI18n();
   const { user, isLoading: meLoading } = useMe();
   const { counts, isLoading: countsLoading } = useCounts();
   //without a date filter the API returns the next 7 days
@@ -54,10 +56,12 @@ export default function HomeScreen() {
             <p className="truncate text-[17px] font-bold">{user?.fullName}</p>
           </div>
         </Link>
+        {/* phones have no sidebar, so the language toggle sits up here (also in Profile) */}
+        <LanguageToggleButton className="lg:hidden" />
         <Link
           href="/blogs"
-          aria-label="Insights"
-          title="Insights"
+          aria-label={t.home.insightsLabel}
+          title={t.home.insightsLabel}
           className="flex size-10.5 shrink-0 items-center justify-center rounded-full border border-np-border bg-white transition-colors hover:bg-np-surface-muted lg:hidden"
         >
           <Newspaper className="size-5" />
@@ -65,10 +69,10 @@ export default function HomeScreen() {
         {/* the sidebar handles navigation on desktop, so surface the main actions here */}
         <div className="hidden shrink-0 items-center gap-2 lg:flex">
           <Button variant="outline" size="sm" icon={Newspaper} href="/blogs">
-            Insights
+            {t.common.insights}
           </Button>
           <Button size="sm" icon={BriefcaseBusiness} href="/user/projects">
-            Browse projects
+            {t.common.browseProjects}
           </Button>
         </div>
       </div>
@@ -83,10 +87,10 @@ export default function HomeScreen() {
             loading={meLoading || countsLoading}
             footer={
               <div className="mt-4 flex">
-                <QuickAction onDark icon={CirclePlus} label="Add money" href="/user/wallet/request?type=DEPOSIT" />
-                <QuickAction onDark icon={CircleArrowUp} label="Withdraw" href="/user/wallet/request?type=WITHDRAWAL" />
-                <QuickAction onDark icon={BriefcaseBusiness} label="Invest" href="/user/invest" />
-                <QuickAction onDark icon={CalendarDays} label="Returns" href="/user/returns" />
+                <QuickAction onDark icon={CirclePlus} label={t.quick.addMoney} href="/user/wallet/request?type=DEPOSIT" />
+                <QuickAction onDark icon={CircleArrowUp} label={t.quick.withdraw} href="/user/wallet/request?type=WITHDRAWAL" />
+                <QuickAction onDark icon={BriefcaseBusiness} label={t.quick.invest} href="/user/invest" />
+                <QuickAction onDark icon={CalendarDays} label={t.quick.returns} href="/user/returns" />
               </div>
             }
           />
@@ -96,7 +100,7 @@ export default function HomeScreen() {
           {/* account notices */}
           {user?.verifyStatus === "PENDING" && (
             <div {...rise(2)}>
-              <Notice tone="warning" icon={Clock} title="Verification in progress" message="Our team is reviewing your KYC details. You can still browse and invest." />
+              <Notice tone="warning" icon={Clock} title={t.home.verifying} message={t.home.verifyingMsg} />
             </div>
           )}
           {pending > 0 && (
@@ -104,8 +108,8 @@ export default function HomeScreen() {
               <Notice
                 tone="info"
                 icon={Hourglass}
-                title={`${pending} investment${pending > 1 ? "s" : ""} awaiting approval`}
-                message="We'll confirm once your payment is verified."
+                title={t.home.awaiting(pending)}
+                message={t.home.awaitingMsg}
                 href="/user/portfolio?status=PENDING"
               />
             </div>
@@ -113,8 +117,8 @@ export default function HomeScreen() {
 
           {/* stats */}
           <div {...rise(3)} className="grid flex-1 animate-np-rise grid-cols-2 gap-3">
-            <StatTile icon={Layers} label="Projects invested" value={counts?.totalProjects ?? "—"} href="/user/portfolio" />
-            <StatTile icon={Banknote} tone="info" label="Due in next 7 days" value={upcoming.isLoading ? "—" : formatMoney(upcomingTotal)} href="/user/returns" />
+            <StatTile icon={Layers} label={t.home.projectsInvested} value={counts?.totalProjects ?? "—"} href="/user/portfolio" />
+            <StatTile icon={Banknote} tone="info" label={t.home.dueNext7} value={upcoming.isLoading ? "—" : formatMoney(upcomingTotal)} href="/user/returns" />
           </div>
 
           {/* this year's projected payouts across every approved investment */}
@@ -138,7 +142,7 @@ export default function HomeScreen() {
       <div className="xl:grid xl:grid-cols-[1.35fr_1fr] xl:grid-rows-[auto_1fr] xl:gap-x-4">
         {/* upcoming payouts */}
         <div {...rise(4)} className="animate-np-rise xl:col-start-2 xl:row-start-1">
-          <SectionHeader title="Upcoming returns" href="/user/returns" />
+          <SectionHeader title={t.home.upcoming} href="/user/returns" />
           <Card padded={false} className="px-4 sm:px-5">
             {upcoming.isLoading ? (
               <div className="py-4">
@@ -151,14 +155,14 @@ export default function HomeScreen() {
                 ))}
               </div>
             ) : (
-              <EmptyState compact icon={CalendarX} title="Nothing due this week" message="Payouts scheduled in the next 7 days will show up here." />
+              <EmptyState compact icon={CalendarX} title={t.home.nothingDue} message={t.home.nothingDueMsg} />
             )}
           </Card>
         </div>
 
         {/* open projects */}
         <div {...rise(5)} className="min-w-0 animate-np-rise xl:col-start-1 xl:row-span-2 xl:row-start-1">
-          <SectionHeader title="Open for investment" href="/user/projects" />
+          <SectionHeader title={t.home.openForInvestment} href="/user/projects" />
           {projects.isLoading ? (
             <div className="flex gap-3 overflow-hidden lg:grid lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
               {[0, 1, 2].map((i) => (
@@ -173,7 +177,7 @@ export default function HomeScreen() {
             </div>
           ) : (
             <Card>
-              <EmptyState compact icon={BriefcaseBusiness} title="No open projects right now" message="New opportunities are added regularly." />
+              <EmptyState compact icon={BriefcaseBusiness} title={t.home.noOpen} message={t.home.noOpenMsg} />
             </Card>
           )}
         </div>
@@ -181,7 +185,7 @@ export default function HomeScreen() {
         {/* nudge to the return schedule when nothing is due soon */}
         {!upcoming.isLoading && !upcomingItems.length && invested > 0 && (
           <div className="mt-4 xl:col-start-2 xl:row-start-2 xl:self-start">
-            <Notice tone="success" icon={CalendarClock} title="See your full payout calendar" message="Every scheduled return across your investments." href="/user/returns" />
+            <Notice tone="success" icon={CalendarClock} title={t.home.calendar} message={t.home.calendarMsg} href="/user/returns" />
           </div>
         )}
       </div>
