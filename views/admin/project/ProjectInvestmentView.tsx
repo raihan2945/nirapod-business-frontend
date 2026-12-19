@@ -17,7 +17,7 @@ import type { TableProps } from "antd";
 
 import { RiEditBoxFill } from "react-icons/ri";
 import { HiOutlineSquares2X2, HiOutlineUser } from "react-icons/hi2";
-import { UserRound } from "lucide-react";
+import { CalendarClock, UserRound } from "lucide-react";
 import TableSkeleton from "@/components/TableSkeleton";
 import { baseUrl } from "@/utils/baseUrl";
 import { useAPIResponseHandler } from "@/contexts/ApiResponseHandlerContext";
@@ -25,6 +25,7 @@ import { useDeleteBlogByIdMutation } from "@/state/features/blogs/blogsApi";
 import InvestmentView from "./InvestmentView";
 import { format } from "date-fns";
 import InvestmentInfo from "../user/InvestmentInfo";
+import InvestmentReturnsSchedule from "./InvestmentReturn/InvestmentReturnsSchedule";
 
 interface ComponentProps {
   data?: any;
@@ -77,6 +78,8 @@ const ProjectInvestmentView: React.FC<ComponentProps> = ({
   const [isEdit, setIsEdit] = useState<any>(null);
   const [showAlltoment, setShowAlltoment] = useState<any>(null);
   const [viewUserInvestment, setViewUserInvestment] = useState<any>(null);
+  //investment whose repayment schedule (and due dates) the admin is editing
+  const [scheduleOf, setScheduleOf] = useState<any>(null);
 
   const { handleResponse } = useAPIResponseHandler();
 
@@ -279,6 +282,17 @@ const ProjectInvestmentView: React.FC<ComponentProps> = ({
           </Button>
           {/* )} */}
 
+          {/* returns exist once an investment is approved */}
+          {record?.status === "APPROVED" && (
+            <Button
+              title="Repayment dates"
+              onClick={() => setScheduleOf(record)}
+              style={{ border: "none", padding: "5px" }}
+            >
+              <CalendarClock color="#4f46e5" size={19} />
+            </Button>
+          )}
+
           {/* <Popconfirm
             title="Delete the task"
             description="Are you sure to delete this task?"
@@ -322,6 +336,22 @@ const ProjectInvestmentView: React.FC<ComponentProps> = ({
         <div>
           <InvestmentView investment={isEdit} setIsEdit={setIsEdit} />
         </div>
+      </Modal>
+
+      {/* repayment schedule: admin sets custom due dates here */}
+      <Modal
+        centered
+        open={!!scheduleOf}
+        onCancel={() => setScheduleOf(null)}
+        footer={null}
+        destroyOnHidden={true}
+        width="90vw"
+        style={{ maxWidth: 1100 }}
+        styles={{ body: { padding: 0 } }}
+      >
+        {scheduleOf && (
+          <InvestmentReturnsSchedule investmentId={scheduleOf.id} canEdit />
+        )}
       </Modal>
 
       <Modal

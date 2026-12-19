@@ -17,8 +17,9 @@ import { useAPIResponseHandler } from "@/contexts/ApiResponseHandlerContext";
 import { useDeleteBlogByIdMutation } from "@/state/features/blogs/blogsApi";
 import InvestmentReturnForm from "./InvestmentReturnForm";
 import ReturnDetailView from "./ReturnDetailView";
+import ReturnDateForm from "./ReturnDateForm";
 import InvestmentInfo from "../../user/InvestmentInfo";
-import { UserRound } from "lucide-react";
+import { CalendarClock, UserRound } from "lucide-react";
 import { format, isBefore, startOfDay, isSameDay, addDays } from "date-fns";
 
 interface ComponentProps {
@@ -34,6 +35,7 @@ const InvestmentReturnView: React.FC<ComponentProps> = ({
 
   const [isEdit, setIsEdit] = useState<any>(null);
   const [isView, setIsView] = useState<any>(null);
+  const [editDate, setEditDate] = useState<any>(null);
   const [viewUserId, setViewUserId] = useState<string | null>(null);
 
   const { handleResponse } = useAPIResponseHandler();
@@ -290,6 +292,17 @@ const InvestmentReturnView: React.FC<ComponentProps> = ({
             <FaEye color="#1677ff" size={18} />
           </Button>
 
+          {/* only a pending return can be rescheduled */}
+          {record?.status === "PENDING" && (
+            <Button
+              title="Change repayment date"
+              onClick={() => setEditDate(record)}
+              style={{ border: "none", padding: "5px" }}
+            >
+              <CalendarClock color="#4f46e5" size={18} />
+            </Button>
+          )}
+
           {/* {hasAccess(["bike_management"]) && ( */}
           <Button
             title="Confirm paid"
@@ -361,7 +374,25 @@ const InvestmentReturnView: React.FC<ComponentProps> = ({
         )}
       </Modal>
 
-      {/* edit blog form */}
+      {/* reschedule a pending return */}
+      <Modal
+        centered
+        open={!!editDate}
+        onCancel={() => setEditDate(null)}
+        footer={null}
+        destroyOnHidden={true}
+        width={420}
+        styles={{ body: { padding: 0 } }}
+      >
+        {editDate && (
+          <ReturnDateForm
+            info={editDate}
+            modalCancel={() => setEditDate(null)}
+          />
+        )}
+      </Modal>
+
+      {/* confirm paid form */}
       <Modal
         centered
         open={isEdit}

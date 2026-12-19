@@ -85,6 +85,19 @@ const projectInvestmentApi = apiSlice.injectEndpoints({
       invalidatesTags: ["ProjectInvestments", "Users", "Wallet"],
     }),
 
+    //sets custom due dates for several pending returns of one investment
+    rescheduleProjectInvestmentReturns: builder.mutation<
+      any,
+      { data: { investmentId: string; items: { id: string; date: string }[] } }
+    >({
+      query: ({ data }) => ({
+        url: `/api/v1/projects/investments/returns/reschedule`,
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["ProjectInvestments"],
+    }),
+
     deleteProjectInvestmentReturnById: builder.mutation<any, { id: string }>({
       query: (id) => ({
         url: `/api/v1/projects/investments/returns/${id}`,
@@ -106,6 +119,7 @@ useGetSingleProjectInvestmentReturnByIdQuery,
 useCreateNewProjectInvestmentReturnMutation,
 useUpdateProjectInvestmentReturnByIdMutation,
 useBulkPayProjectInvestmentReturnsMutation,
+useRescheduleProjectInvestmentReturnsMutation,
 useDeleteProjectInvestmentReturnByIdMutation
 } = projectInvestmentApi;
 export default projectInvestmentApi;

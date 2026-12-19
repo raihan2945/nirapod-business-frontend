@@ -4,13 +4,15 @@ import React, { useMemo, useState } from "react";
 import { Table, Tag, Button, Progress, Modal, Tooltip, Empty } from "antd";
 import type { TableProps } from "antd";
 import { format, isBefore, startOfDay, addDays } from "date-fns";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Pencil } from "lucide-react";
 
 import { useGetAllProjectInvestmentReturnsQuery } from "@/state/features/projects/investmentReturnApi";
 import { generateQueryArray } from "@/utils/query";
 import { baseUrl } from "@/utils/baseUrl";
 import TableSkeleton from "@/components/TableSkeleton";
 import InvestmentReturnForm from "./InvestmentReturnForm";
+import ReturnDateForm from "./ReturnDateForm";
+import BulkReturnDateForm from "./BulkReturnDateForm";
 
 const money = (value: any) =>
   `৳${Number(value || 0).toLocaleString(undefined, {
@@ -31,6 +33,8 @@ const InvestmentReturnsSchedule = ({
   canEdit?: boolean;
 }) => {
   const [markPaid, setMarkPaid] = useState<any>(null);
+  const [editDate, setEditDate] = useState<any>(null);
+  const [bulkEdit, setBulkEdit] = useState(false);
 
   const { data, isLoading } = useGetAllProjectInvestmentReturnsQuery(
     generateQueryArray({ investmentId, sortBy: "date", sort: "asc" }),
@@ -70,7 +74,7 @@ const InvestmentReturnsSchedule = ({
       title: "Due Date",
       dataIndex: "date",
       key: "date",
-      width: 150,
+      width: 190,
       render: (text, record: any) => {
         if (!text) return "—";
 
@@ -79,12 +83,23 @@ const InvestmentReturnsSchedule = ({
           record?.status === "PENDING" && isBefore(startOfDay(due), today);
 
         return (
-          <div className="whitespace-nowrap">
+          <div className="whitespace-nowrap flex items-center gap-1">
             <span className={overdue ? "text-red-600 font-medium" : ""}>
               {format(due, "dd MMM yyyy")}
             </span>
+            {/* admin can replace the calculated date while it is pending */}
+            {canEdit && record?.status === "PENDING" && (
+              <Tooltip title="Change repayment date">
+                <Button
+                  size="small"
+                  type="text"
+                  icon={<Pencil className="w-3.5 h-3.5 text-indigo-600" />}
+                  onClick={() => setEditDate(record)}
+                />
+              </Tooltip>
+            )}
             {overdue && (
-              <Tag color="red" className="ml-2">
+              <Tag color="red" className="ml-1">
                 OVERDUE
               </Tag>
             )}
@@ -187,11 +202,22 @@ const InvestmentReturnsSchedule = ({
           <CalendarClock className="w-6 h-6 text-indigo-600" />
           Repayment Schedule
         </h2>
-        {summary.total > 0 && (
-          <span className="text-sm text-gray-500">
-            {summary.paidCount} of {summary.total} paid
-          </span>
-        )}
+        <div className="flex items-center gap-3">
+          {summary.total > 0 && (
+            <span className="text-sm text-gray-500">
+              {summary.paidCount} of {summary.total} paid
+            </span>
+          )}
+          {/* reschedule every pending return of this investment at once */}
+          {canEdit && returns.some((r: any) => r?.status === "PENDING") && (
+            <Button
+              icon={<CalendarClock className="w-4 h-4" />}
+              onClick={() => setBulkEdit(true)}
+            >
+              Change dates
+            </Button>
+          )}
+        </div>
       </div>
 
       {summary.total === 0 ? (
@@ -240,6 +266,43 @@ const InvestmentReturnsSchedule = ({
           formType="edit"
           modalCancel={() => setMarkPaid(null)}
         />
+      </Modal>
+
+      {/* reschedule all pending returns at once */}
+      <Modal
+        centered
+        open={bulkEdit}
+        onCancel={() => setBulkEdit(false)}
+        footer={null}
+        destroyOnHidden={true}
+        width={640}
+        styles={{ body: { padding: 0 } }}
+      >
+        {bulkEdit && investmentId && (
+          <BulkReturnDateForm
+            investmentId={investmentId}
+            returns={returns}
+            modalCancel={() => setBulkEdit(false)}
+          />
+        )}
+      </Modal>
+
+      {/* reschedule a pending return */}
+      <Modal
+        centered
+        open={!!editDate}
+        onCancel={() => setEditDate(null)}
+        footer={null}
+        destroyOnHidden={true}
+        width={420}
+        styles={{ body: { padding: 0 } }}
+      >
+        {editDate && (
+          <ReturnDateForm
+            info={editDate}
+            modalCancel={() => setEditDate(null)}
+          />
+        )}
       </Modal>
     </div>
   );

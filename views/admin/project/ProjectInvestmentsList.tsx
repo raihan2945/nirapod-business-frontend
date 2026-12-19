@@ -28,6 +28,8 @@ import TableSkeleton from "@/components/TableSkeleton";
 import { useAPIResponseHandler } from "@/contexts/ApiResponseHandlerContext";
 import InvestmentView from "./InvestmentView";
 import InvestmentInfo from "../user/InvestmentInfo";
+import InvestmentReturnsSchedule from "./InvestmentReturn/InvestmentReturnsSchedule";
+import { CalendarClock } from "lucide-react";
 
 interface ComponentProps {
   project?: any;
@@ -43,6 +45,8 @@ const ProjectInvestmentsList: React.FC<ComponentProps> = ({ project }) => {
   const [isEdit, setIsEdit] = useState<any>(null);
   const [viewUserInvestment, setViewUserInvestment] = useState<any>(null);
   const [isCancel, setIsCancel] = useState<any>(null);
+  //investment whose repayment schedule (and due dates) the admin is editing
+  const [scheduleOf, setScheduleOf] = useState<any>(null);
   const [cancelReason, setCancelReason] = useState<string>("");
 
   const { handleResponse } = useAPIResponseHandler();
@@ -217,6 +221,17 @@ const ProjectInvestmentsList: React.FC<ComponentProps> = ({ project }) => {
               <RiEditBoxFill color="#4d4d4d" size={20} />
             </Button>
 
+            {/* returns exist once an investment is approved */}
+            {record?.status === "APPROVED" && (
+              <Button
+                title="Repayment dates"
+                onClick={() => setScheduleOf(record)}
+                style={{ border: "none", padding: "5px" }}
+              >
+                <CalendarClock color="#4f46e5" size={19} />
+              </Button>
+            )}
+
             <Button
               title={
                 record?.status === "PENDING"
@@ -322,6 +337,22 @@ const ProjectInvestmentsList: React.FC<ComponentProps> = ({ project }) => {
         styles={{ body: { padding: 0 } }}
       >
         <InvestmentView investment={isEdit} setIsEdit={setIsEdit} />
+      </Modal>
+
+      {/* repayment schedule: admin sets custom due dates here */}
+      <Modal
+        centered
+        open={!!scheduleOf}
+        onCancel={() => setScheduleOf(null)}
+        footer={null}
+        destroyOnHidden={true}
+        width="90vw"
+        style={{ maxWidth: 1100 }}
+        styles={{ body: { padding: 0 } }}
+      >
+        {scheduleOf && (
+          <InvestmentReturnsSchedule investmentId={scheduleOf.id} canEdit />
+        )}
       </Modal>
 
       {/* cancel confirmation */}
